@@ -1,5 +1,13 @@
-import { supabase } from '../lib/supabase';
+import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { Commission, CommissionPriority, CommissionStatus, User, UserRole } from '../types';
+
+function isTransientNetworkError(err: any): boolean {
+  if (!err) return false;
+  const msg = String(err?.message || err?.details || err || '');
+  return /failed to fetch|networkerror|load failed|network request failed|aborterror|err_network|timeout/i.test(
+    msg
+  );
+}
 
 export interface CreateCommissionInput {
   clientId: string;
@@ -238,6 +246,9 @@ export async function fetchAllProfilesFromSupabase(): Promise<{
   data: User[] | null;
   error: string | null;
 }> {
+  if (!isSupabaseConfigured()) {
+    return { data: [], error: null };
+  }
   try {
     let { data, error } = await supabase
       .from('profiles')
@@ -283,7 +294,7 @@ export async function fetchClientProfilesBatch(clientIds: string[]): Promise<Map
     }
   }
 
-  if (missingIds.length === 0) {
+  if (missingIds.length === 0 || !isSupabaseConfigured()) {
     return result;
   }
 
@@ -589,11 +600,15 @@ export async function insertCommissionToSupabase(
 export async function fetchCommissionsFromSupabase(
   currentUser?: User | null
 ): Promise<{ success: boolean; data: Commission[]; error?: string }> {
-  if (!currentUser) {
+  if (!currentUser || !isSupabaseConfigured()) {
     return { success: true, data: [] };
   }
 
-  try {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return { success: false, data: [], error: 'Browser is offline.' };
+  }
+
+  const executeQuery = async () => {
     const query = supabase
       .from('commissions')
       .select('*')
@@ -604,10 +619,30 @@ export async function fetchCommissionsFromSupabase(
       query.eq('client_id', currentUser.id);
     }
 
-    const { data, error } = await query;
+    return await query;
+  };
+
+  try {
+    let { data, error } = await executeQuery();
+
+    // Retry once quietly if a transient network glitch (e.g. tab wake / reconnect) occurs while online
+    if (
+      error &&
+      isTransientNetworkError(error) &&
+      (typeof navigator === 'undefined' || navigator.onLine !== false)
+    ) {
+      await new Promise((resolve) => setTimeout(resolve, 450));
+      const retryRes = await executeQuery();
+      data = retryRes.data;
+      error = retryRes.error;
+    }
 
     if (error) {
-      console.error('[Supabase Commissions] Fetch error:', error);
+      if (isTransientNetworkError(error)) {
+        console.warn('[Supabase Commissions] Transient network notice fetching commissions:', error.message);
+      } else {
+        console.error('[Supabase Commissions] Fetch error:', error);
+      }
       return { success: false, data: [], error: error.message };
     }
 
@@ -638,7 +673,11 @@ export async function fetchCommissionsFromSupabase(
 
     return { success: true, data: mapped };
   } catch (err: any) {
-    console.error('[Supabase Commissions] Unexpected exception during fetch:', err);
+    if (isTransientNetworkError(err)) {
+      console.warn('[Supabase Commissions] Transient network exception during fetch:', err?.message || err);
+    } else {
+      console.error('[Supabase Commissions] Unexpected exception during fetch:', err);
+    }
     return { success: false, data: [], error: err?.message };
   }
 }

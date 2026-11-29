@@ -1299,6 +1299,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // Fetch real commissions from public.commissions in Supabase when user is authenticated
   const refreshCommissions = async () => {
     if (!currentUser || !isSupabaseConfigured()) return;
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
     try {
       const { success, data, error } = await fetchCommissionsFromSupabase(currentUser);
       if (success) {
@@ -1313,8 +1314,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       } else if (error) {
         console.warn('[Supabase Commissions] Notice fetching commissions:', error);
       }
-    } catch (err) {
-      console.error('[Supabase Commissions] Error in refreshCommissions:', err);
+    } catch (err: any) {
+      console.warn('[Supabase Commissions] Notice in refreshCommissions:', err?.message || err);
     }
   };
 
@@ -1448,68 +1449,73 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const runBackgroundSync = async (force = false) => {
       if (!isMounted) return;
       if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
 
       const now = Date.now();
       if (!force && now - lastBackgroundSyncRef.current < 4000) return;
       lastBackgroundSyncRef.current = now;
 
-      const prevNotifIds = new Set(notificationsRef.current.map((n) => n.id));
-      const { data: freshNotifs, error: notifErr } = await fetchUserNotifications(currentUser.id);
-      if (!isMounted) return;
+      try {
+        const prevNotifIds = new Set(notificationsRef.current.map((n) => n.id));
+        const { data: freshNotifs, error: notifErr } = await fetchUserNotifications(currentUser.id);
+        if (!isMounted) return;
 
-      if (!notifErr && freshNotifs) {
-        setNotifications((prev) => {
-          const dbIds = new Set(freshNotifs.map((n) => n.id));
-          const localFallbacks = prev.filter(
-            (n) =>
-              n.id.startsWith('local-intake-') &&
-              !freshNotifs.some(
-                (dn) =>
-                  (dn.commissionId === n.commissionId || dn.commission_id === n.commission_id) &&
-                  dn.title === 'New Commission Intake'
-              ) &&
-              !dbIds.has(n.id)
+        if (!notifErr && freshNotifs) {
+          setNotifications((prev) => {
+            const dbIds = new Set(freshNotifs.map((n) => n.id));
+            const localFallbacks = prev.filter(
+              (n) =>
+                n.id.startsWith('local-intake-') &&
+                !freshNotifs.some(
+                  (dn) =>
+                    (dn.commissionId === n.commissionId || dn.commission_id === n.commission_id) &&
+                    dn.title === 'New Commission Intake'
+                ) &&
+                !dbIds.has(n.id)
+            );
+            return [...localFallbacks, ...freshNotifs];
+          });
+
+          const newlyArrivedUnread = freshNotifs.find(
+            (n) => !prevNotifIds.has(n.id) && !n.readStatus && !n.is_read
           );
-          return [...localFallbacks, ...freshNotifs];
-        });
+          if (newlyArrivedUnread) {
+            setLiveAlert(newlyArrivedUnread);
+            showBrowserNotification({
+              title: newlyArrivedUnread.title || 'Studio Notice',
+              message: newlyArrivedUnread.message,
+              tag: newlyArrivedUnread.id,
+            });
+          }
+        }
 
-        const newlyArrivedUnread = freshNotifs.find(
-          (n) => !prevNotifIds.has(n.id) && !n.readStatus && !n.is_read
-        );
-        if (newlyArrivedUnread) {
-          setLiveAlert(newlyArrivedUnread);
-          showBrowserNotification({
-            title: newlyArrivedUnread.title || 'Studio Notice',
-            message: newlyArrivedUnread.message,
-            tag: newlyArrivedUnread.id,
+        if (currentUser.role === 'admin') {
+          const { success, data: freshComms } = await fetchCommissionsFromSupabase(currentUser);
+          if (!isMounted || !success) return;
+
+          setCommissions(freshComms || []);
+          setCommissionsHydratedForUserId(currentUser.id);
+
+          const unnotifiedPending = (freshComms || []).filter((c) => {
+            const normalizedStatus = (c.status || '').toLowerCase().trim();
+            if (normalizedStatus !== 'pending') return false;
+            const alreadyNotified =
+              sessionNotifiedIntakeIdsRef.current.has(c.id) ||
+              hasSeenIntakeLocally(currentUser.id, c.id) ||
+              notificationsRef.current.some(
+                (n) =>
+                  (n.commissionId === c.id || n.commission_id === c.id) &&
+                  (n.title === 'New Commission Intake' || n.type === 'commission_update' || n.type === 'status')
+              );
+            return !alreadyNotified;
+          });
+
+          unnotifiedPending.forEach((comm, index) => {
+            ensureAdminIntakeNotification(comm, { triggerLiveAlert: index === 0 });
           });
         }
-      }
-
-      if (currentUser.role === 'admin') {
-        const { success, data: freshComms } = await fetchCommissionsFromSupabase(currentUser);
-        if (!isMounted || !success) return;
-
-        setCommissions(freshComms || []);
-        setCommissionsHydratedForUserId(currentUser.id);
-
-        const unnotifiedPending = (freshComms || []).filter((c) => {
-          const normalizedStatus = (c.status || '').toLowerCase().trim();
-          if (normalizedStatus !== 'pending') return false;
-          const alreadyNotified =
-            sessionNotifiedIntakeIdsRef.current.has(c.id) ||
-            hasSeenIntakeLocally(currentUser.id, c.id) ||
-            notificationsRef.current.some(
-              (n) =>
-                (n.commissionId === c.id || n.commission_id === c.id) &&
-                (n.title === 'New Commission Intake' || n.type === 'commission_update' || n.type === 'status')
-            );
-          return !alreadyNotified;
-        });
-
-        unnotifiedPending.forEach((comm, index) => {
-          ensureAdminIntakeNotification(comm, { triggerLiveAlert: index === 0 });
-        });
+      } catch (syncErr: any) {
+        console.warn('[AppContext] Transient background sync notice:', syncErr?.message || syncErr);
       }
     };
 
@@ -1519,7 +1525,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
     };
 
+    const handleOnline = () => {
+      runBackgroundSync(true);
+    };
+
     window.addEventListener('focus', handleVisibilityOrFocus);
+    window.addEventListener('online', handleOnline);
     document.addEventListener('visibilitychange', handleVisibilityOrFocus);
     const intervalId = window.setInterval(() => {
       runBackgroundSync(false);
@@ -1528,6 +1539,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return () => {
       isMounted = false;
       window.removeEventListener('focus', handleVisibilityOrFocus);
+      window.removeEventListener('online', handleOnline);
       document.removeEventListener('visibilitychange', handleVisibilityOrFocus);
       window.clearInterval(intervalId);
     };

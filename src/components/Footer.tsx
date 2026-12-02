@@ -1,6 +1,6 @@
 import React from 'react';
 import { useApp } from '../context/AppContext';
-import { Sparkles, Send, ShieldCheck, Instagram, Dribbble, Twitter, ArrowUp, Mail, MapPin } from 'lucide-react';
+import { Sparkles, Send, ShieldCheck, Facebook, Instagram, Dribbble, Twitter, ArrowUp, Mail, MapPin } from 'lucide-react';
 import { BrandLogo } from './BrandLogo';
 import { ScrollReveal } from './ScrollMotion';
 import { normalizeSocialMediaUrl } from '../utils/urlUtils';
@@ -160,16 +160,30 @@ export const Footer: React.FC = () => {
 
             {/* Dynamic Social Links */}
             {(() => {
+              const facebookUrl = normalizeSocialMediaUrl('facebook', studioProfile.socialLinks?.facebook);
               const instagramUrl = normalizeSocialMediaUrl('instagram', studioProfile.socialLinks?.instagram);
               const behanceUrl = normalizeSocialMediaUrl('behance', studioProfile.socialLinks?.behance);
               const dribbbleUrl = normalizeSocialMediaUrl('dribbble', studioProfile.socialLinks?.dribbble);
               const twitterUrl = normalizeSocialMediaUrl('twitter', studioProfile.socialLinks?.twitter);
 
-              const hasAnySocial = Boolean(instagramUrl || behanceUrl || dribbbleUrl || twitterUrl);
+              const hasAnySocial = Boolean(facebookUrl || instagramUrl || behanceUrl || dribbbleUrl || twitterUrl);
               if (!hasAnySocial) return null;
 
               return (
-                <div className="flex items-center gap-2.5 pt-2">
+                <div className="flex flex-wrap items-center gap-2.5 pt-2">
+                  {facebookUrl && (
+                    <a
+                      href={facebookUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-surface hover:bg-surface-secondary text-graphite-strong hover:text-accent border border-hairline transition-colors cursor-pointer text-xs font-medium"
+                      aria-label="Facebook Profile"
+                    >
+                      <Facebook className="w-4 h-4 shrink-0" />
+                      <span>Facebook</span>
+                    </a>
+                  )}
+
                   {instagramUrl && (
                     <a
                       href={instagramUrl}

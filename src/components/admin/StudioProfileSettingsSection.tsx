@@ -21,6 +21,7 @@ const buildProfileFormState = (sp?: StudioProfile): StudioProfile => ({
   availableSlots: sp?.availableSlots ?? 4,
   socialLinks: {
     ...(sp?.socialLinks || {}),
+    facebook: sp?.socialLinks?.facebook || '',
     instagram: sp?.socialLinks?.instagram || '',
     behance: sp?.socialLinks?.behance || '',
     dribbble: sp?.socialLinks?.dribbble || '',
@@ -304,6 +305,31 @@ export const StudioProfileSettingsSection: React.FC = () => {
             </p>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="sm:col-span-2">
+                <label
+                  htmlFor="studio-social-facebook"
+                  className="block text-xs font-mono uppercase text-graphite mb-1.5 font-semibold"
+                >
+                  Facebook Profile / Page URL
+                </label>
+                <input
+                  id="studio-social-facebook"
+                  type="text"
+                  value={profileForm.socialLinks?.facebook || ''}
+                  onChange={(e) =>
+                    setProfileForm((prev) => ({
+                      ...prev,
+                      socialLinks: {
+                        ...prev.socialLinks,
+                        facebook: e.target.value,
+                      },
+                    }))
+                  }
+                  placeholder="https://www.facebook.com/profile.php?id=..."
+                  className="w-full bg-surface-secondary border border-hairline rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-carbon focus:outline-none focus:border-accent"
+                />
+              </div>
+
               <div>
                 <label
                   htmlFor="studio-social-instagram"
@@ -324,7 +350,7 @@ export const StudioProfileSettingsSection: React.FC = () => {
                       },
                     }))
                   }
-                  placeholder="e.g. instagram.com/brewster.cabando"
+                  placeholder="Optional — leave blank if unavailable"
                   className="w-full bg-surface-secondary border border-hairline rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-carbon focus:outline-none focus:border-accent"
                 />
               </div>
@@ -349,7 +375,7 @@ export const StudioProfileSettingsSection: React.FC = () => {
                       },
                     }))
                   }
-                  placeholder="e.g. behance.net/brewstercabando"
+                  placeholder="Optional — leave blank if unavailable"
                   className="w-full bg-surface-secondary border border-hairline rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-carbon focus:outline-none focus:border-accent"
                 />
               </div>
@@ -374,7 +400,7 @@ export const StudioProfileSettingsSection: React.FC = () => {
                       },
                     }))
                   }
-                  placeholder="e.g. dribbble.com/brewstercabando"
+                  placeholder="Optional — leave blank if unavailable"
                   className="w-full bg-surface-secondary border border-hairline rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-carbon focus:outline-none focus:border-accent"
                 />
               </div>
@@ -399,7 +425,7 @@ export const StudioProfileSettingsSection: React.FC = () => {
                       },
                     }))
                   }
-                  placeholder="e.g. x.com/brewstercabando"
+                  placeholder="Optional — leave blank if unavailable"
                   className="w-full bg-surface-secondary border border-hairline rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-carbon focus:outline-none focus:border-accent"
                 />
               </div>

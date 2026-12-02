@@ -128,7 +128,7 @@ export function isProductCheckoutAvailable(product?: {
  * Returns null if the value is missing, empty, or unresolvable.
  */
 export function normalizeSocialMediaUrl(
-  platform: 'instagram' | 'behance' | 'dribbble' | 'twitter' | 'discord',
+  platform: 'facebook' | 'instagram' | 'behance' | 'dribbble' | 'twitter' | 'discord',
   rawInput?: string | null
 ): string | null {
   if (!rawInput || typeof rawInput !== 'string') return null;
@@ -158,8 +158,17 @@ export function normalizeSocialMediaUrl(
     }
   }
 
-  // If starts with domain e.g. "instagram.com/user", "x.com/user"
-  const domainPrefixes = ['instagram.com', 'behance.net', 'dribbble.com', 'x.com', 'twitter.com'];
+  // If starts with domain e.g. "facebook.com/user", "instagram.com/user", "x.com/user"
+  const domainPrefixes = [
+    'facebook.com',
+    'www.facebook.com',
+    'fb.com',
+    'instagram.com',
+    'behance.net',
+    'dribbble.com',
+    'x.com',
+    'twitter.com',
+  ];
   for (const domain of domainPrefixes) {
     if (trimmed.toLowerCase().startsWith(domain)) {
       return `https://${trimmed}`;
@@ -171,6 +180,8 @@ export function normalizeSocialMediaUrl(
   if (!cleanHandle) return null;
 
   switch (platform) {
+    case 'facebook':
+      return `https://www.facebook.com/${cleanHandle}`;
     case 'instagram':
       return `https://instagram.com/${cleanHandle}`;
     case 'behance':

@@ -390,6 +390,7 @@ export interface StudioProfile {
   email: string;
   location: string;
   socialLinks: {
+    facebook?: string;
     twitter?: string;
     instagram?: string;
     behance?: string;

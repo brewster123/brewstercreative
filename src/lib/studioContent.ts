@@ -3,6 +3,7 @@ import { supabase } from './supabase';
 export {
   fetchStudioProfileFromDb,
   upsertStudioProfileInDb,
+  sanitizeStudioSocialLinks,
 } from './studio';
 
 export {

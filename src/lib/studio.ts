@@ -2,6 +2,43 @@ import { supabase } from './supabase';
 import { StudioProfile } from '../types';
 import { INITIAL_STUDIO_PROFILE } from '../data/initialData';
 
+const LEGACY_PLACEHOLDER_SOCIALS = {
+  instagram: 'instagram.com/brewster.cabando',
+  behance: 'behance.net/brewstercabando',
+  dribbble: 'dribbble.com/brewstercabando',
+  twitter: 'x.com/brewstercabando',
+  discord: 'brewster#4021',
+} as const;
+
+export function sanitizeStudioSocialLinks(
+  raw?: StudioProfile['socialLinks'] | null
+): StudioProfile['socialLinks'] {
+  const src = raw && typeof raw === 'object' ? raw : {};
+  const cleanField = (val: unknown, legacyPlaceholder?: string): string => {
+    if (typeof val !== 'string') return '';
+    const trimmed = val.trim();
+    if (!trimmed) return '';
+    if (legacyPlaceholder && trimmed.toLowerCase() === legacyPlaceholder.toLowerCase()) {
+      return '';
+    }
+    return trimmed;
+  };
+
+  const facebook =
+    typeof src.facebook === 'string'
+      ? src.facebook.trim()
+      : INITIAL_STUDIO_PROFILE.socialLinks.facebook || '';
+
+  return {
+    facebook,
+    instagram: cleanField(src.instagram, LEGACY_PLACEHOLDER_SOCIALS.instagram),
+    behance: cleanField(src.behance, LEGACY_PLACEHOLDER_SOCIALS.behance),
+    dribbble: cleanField(src.dribbble, LEGACY_PLACEHOLDER_SOCIALS.dribbble),
+    twitter: cleanField(src.twitter, LEGACY_PLACEHOLDER_SOCIALS.twitter),
+    discord: cleanField(src.discord, LEGACY_PLACEHOLDER_SOCIALS.discord),
+  };
+}
+
 /**
  * Maps a Supabase database row from public.studio_profile to StudioProfile.
  */
@@ -22,7 +59,7 @@ export function mapDbToStudioProfile(row: any): StudioProfile {
       row.location === 'Cebu City / Remote Worldwide'
         ? 'Cebu City'
         : row.location,
-    socialLinks: row.social_links || INITIAL_STUDIO_PROFILE.socialLinks,
+    socialLinks: sanitizeStudioSocialLinks(row.social_links),
     currency: row.currency || INITIAL_STUDIO_PROFILE.currency,
     currencySymbol: row.currency_symbol || INITIAL_STUDIO_PROFILE.currencySymbol,
     commissionStatus: (row.commission_status as any) || INITIAL_STUDIO_PROFILE.commissionStatus,

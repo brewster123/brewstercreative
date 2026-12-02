@@ -29,7 +29,12 @@ import {
   INITIAL_NOTIFICATIONS,
 } from '../data/initialData';
 import { SHOP_PRODUCTS } from '../data/shopData';
-import { supabase, isSupabaseConfigured, supabaseUrl } from '../lib/supabase';
+import {
+  supabase,
+  isSupabaseConfigured,
+  supabaseUrl,
+  ensureFreshSupabaseSession,
+} from '../lib/supabase';
 import {
   insertCommissionToSupabase,
   fetchCommissionsFromSupabase,
@@ -68,6 +73,7 @@ import { NotificationType } from '../types';
 import {
   fetchStudioProfileFromDb,
   upsertStudioProfileInDb,
+  sanitizeStudioSocialLinks,
   fetchServicesFromDb,
   upsertServiceInDb,
   deleteServiceFromDb,
@@ -343,7 +349,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           ) {
             parsed.location = 'Cebu City';
           }
-          return { ...INITIAL_STUDIO_PROFILE, ...parsed };
+          return {
+            ...INITIAL_STUDIO_PROFILE,
+            ...parsed,
+            socialLinks: sanitizeStudioSocialLinks(parsed.socialLinks),
+          };
         }
       }
     } catch (e) {
@@ -1125,6 +1135,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const refreshCurrentUserProfile = async (): Promise<User | null> => {
     if (!isSupabaseConfigured()) return null;
     try {
+      const sessionCheck = await ensureFreshSupabaseSession(false);
+      if (!sessionCheck.active) {
+        return null;
+      }
       const { data: { session }, error } = await supabase.auth.getSession();
       if (error || !session?.user) {
         return null;
@@ -1137,11 +1151,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (profile) {
         setCurrentUser(profile);
       } else if (profileErr) {
-        console.error('[Supabase Auth] Failed to refresh profile:', profileErr);
+        console.warn('[Supabase Auth] Failed to refresh profile:', profileErr);
       }
       return profile;
-    } catch (err) {
-      console.error('[Supabase Auth] Error refreshing profile:', err);
+    } catch (err: any) {
+      console.warn('[Supabase Auth] Error refreshing profile:', err?.message || err);
       return null;
     }
   };
@@ -1182,13 +1196,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     // Hydrate existing session from Supabase before deciding user role
     supabase.auth.getSession().then(async ({ data: { session }, error }) => {
       if (error) {
-        console.error('[Supabase Auth] Error hydrating session on mount:', error.message);
+        console.warn('[Supabase Auth] Error hydrating session on mount:', error.message);
       }
       if (session?.user) {
+        const sessionCheck = await ensureFreshSupabaseSession(false);
+        if (!sessionCheck.active) {
+          if (isMounted) setAuthLoading(false);
+          return;
+        }
+        const { data: refreshedSessionData } = await supabase.auth.getSession();
+        const activeUser = refreshedSessionData.session?.user || session.user;
         const { profile, error: profileErr } = await fetchUserProfileFromDb(
-          session.user.id, 
-          session.user.email || '', 
-          session.user.user_metadata?.phone
+          activeUser.id, 
+          activeUser.email || '', 
+          activeUser.user_metadata?.phone
         );
         if (profile && isMounted) {
           setCurrentUser(profile);
@@ -1456,6 +1477,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       lastBackgroundSyncRef.current = now;
 
       try {
+        const sessionCheck = await ensureFreshSupabaseSession(false);
+        if (!isMounted || !sessionCheck.active) return;
+
         const prevNotifIds = new Set(notificationsRef.current.map((n) => n.id));
         const { data: freshNotifs, error: notifErr } = await fetchUserNotifications(currentUser.id);
         if (!isMounted) return;

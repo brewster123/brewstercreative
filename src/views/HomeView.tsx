@@ -175,7 +175,7 @@ export const HomeView: React.FC = () => {
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 items-stretch">
             {/* Left Photo Bento Card */}
             <ScrollReveal delay={0} className="h-full">
-              <div className="relative rounded-3xl overflow-hidden min-h-[340px] h-full flex flex-col justify-between p-5 bg-[#007CFF] shadow-sm group">
+              <div className="relative rounded-3xl overflow-hidden min-h-[340px] h-full flex flex-col justify-end p-5 bg-[#007CFF] shadow-sm group">
                 <ScrollParallaxLayer offset={14} className="absolute inset-0 pointer-events-none">
                   <img
                     src="/assets/aistudio/image_b44d4207.png"
@@ -183,16 +183,6 @@ export const HomeView: React.FC = () => {
                     className="w-full h-full object-cover object-center scale-[1.06] group-hover:scale-[1.09] motion-reduce:transform-none transition-transform duration-500"
                   />
                 </ScrollParallaxLayer>
-                <div className="relative z-10 flex items-center justify-end">
-                  <button
-                    type="button"
-                    onClick={() => setActiveView('commission-form')}
-                    aria-label="Start a commission via GCash"
-                    className="w-9 h-9 rounded-xl bg-white dark:bg-white text-[#111114] hover:bg-[#D4FF38] flex items-center justify-center shadow-sm transition-colors cursor-pointer"
-                  >
-                    <ArrowUpRight className="w-4 h-4" />
-                  </button>
-                </div>
 
                 <div className="relative z-10 bg-surface text-carbon rounded-2xl p-4 sm:p-5 shadow-md border border-hairline/40">
                   <div className="min-w-0 space-y-0.5">

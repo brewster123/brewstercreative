@@ -1,4 +1,9 @@
-import { supabase, isSupabaseConfigured } from '../lib/supabase';
+import {
+  supabase,
+  isSupabaseConfigured,
+  ensureFreshSupabaseSession,
+  isJwtExpiredError,
+} from '../lib/supabase';
 import { Commission, CommissionPriority, CommissionStatus, User, UserRole } from '../types';
 
 function isTransientNetworkError(err: any): boolean {
@@ -249,17 +254,33 @@ export async function fetchAllProfilesFromSupabase(): Promise<{
   if (!isSupabaseConfigured()) {
     return { data: [], error: null };
   }
+  const sessionCheck = await ensureFreshSupabaseSession(false);
+  if (!sessionCheck.active) {
+    return { data: null, error: 'Authentication session unavailable or expired.' };
+  }
   try {
-    let { data, error } = await supabase
-      .from('profiles')
-      .select(PROFILES_SELECT_FULL);
-
-    if (error && isMissingColumnError(error)) {
-      const fallback = await supabase
+    const runProfileQuery = async () => {
+      let res = await supabase
         .from('profiles')
-        .select(PROFILES_SELECT_MINIMAL);
-      data = fallback.data as any;
-      error = fallback.error;
+        .select(PROFILES_SELECT_FULL);
+
+      if (res.error && isMissingColumnError(res.error)) {
+        const fallback = await supabase
+          .from('profiles')
+          .select(PROFILES_SELECT_MINIMAL);
+        return { data: fallback.data as any, error: fallback.error };
+      }
+      return res;
+    };
+
+    let { data, error } = await runProfileQuery();
+    if (error && isJwtExpiredError(error)) {
+      const refreshRes = await ensureFreshSupabaseSession(true);
+      if (refreshRes.active) {
+        const retryRes = await runProfileQuery();
+        data = retryRes.data;
+        error = retryRes.error;
+      }
     }
 
     if (error) {
@@ -608,6 +629,15 @@ export async function fetchCommissionsFromSupabase(
     return { success: false, data: [], error: 'Browser is offline.' };
   }
 
+  const sessionCheck = await ensureFreshSupabaseSession(false);
+  if (!sessionCheck.active) {
+    if (sessionCheck.expiredPermanently) {
+      return { success: false, data: [], error: 'Session expired. Please sign in again.' };
+    }
+    console.warn('[Supabase Commissions] Skipped fetch while auth session could not be refreshed.');
+    return { success: false, data: [], error: 'Unable to refresh authentication session.' };
+  }
+
   const executeQuery = async () => {
     const query = supabase
       .from('commissions')
@@ -625,6 +655,16 @@ export async function fetchCommissionsFromSupabase(
   try {
     let { data, error } = await executeQuery();
 
+    // If PostgREST reports PGRST303 / JWT expired, force a deduplicated token refresh and retry once
+    if (error && isJwtExpiredError(error)) {
+      const refreshRes = await ensureFreshSupabaseSession(true);
+      if (refreshRes.active) {
+        const retryRes = await executeQuery();
+        data = retryRes.data;
+        error = retryRes.error;
+      }
+    }
+
     // Retry once quietly if a transient network glitch (e.g. tab wake / reconnect) occurs while online
     if (
       error &&
@@ -638,7 +678,9 @@ export async function fetchCommissionsFromSupabase(
     }
 
     if (error) {
-      if (isTransientNetworkError(error)) {
+      if (isJwtExpiredError(error)) {
+        console.warn('[Supabase Commissions] Session JWT expired during fetch:', error.message);
+      } else if (isTransientNetworkError(error)) {
         console.warn('[Supabase Commissions] Transient network notice fetching commissions:', error.message);
       } else {
         console.error('[Supabase Commissions] Fetch error:', error);

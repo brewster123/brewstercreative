@@ -139,53 +139,22 @@ export const PortfolioView: React.FC = () => {
       {/* Filter Control Ribbon: 4 Portfolio Categories + Medium Navigation + Search */}
       <div className="space-y-5 border-b border-hairline pb-5">
         
-        {/* Row 1: Header Bar with All Works Toggle, Search & Admin Add Work Action */}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
-          
-          <div className="flex items-center gap-3 flex-wrap">
-            <span className="font-mono text-[11px] uppercase tracking-widest text-graphite font-semibold">
-              Portfolio Categories
-            </span>
-            <button
-              type="button"
-              onClick={() => setClassificationFilter('all')}
-              className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer btn-tactile border focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent ${
-                classificationFilter === 'all'
-                  ? 'bg-[#111114] dark:bg-white text-white dark:text-[#111114] border-transparent font-bold'
-                  : 'bg-surface-secondary text-graphite hover:text-carbon border-hairline'
-              }`}
-            >
-              All Works ({portfolio.length})
-            </button>
-          </div>
-
-          {/* Search Input + Admin-Only Direct Add Button */}
-          <div className="flex items-center gap-2.5 w-full sm:w-auto">
-            <div className="relative flex-1 sm:w-72 shrink-0">
-              <Search className="w-4 h-4 text-graphite absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <input
-                id="input-portfolio-search"
-                type="text"
-                placeholder="Search archive, tools, client..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full bg-surface border border-hairline rounded-full pl-10 pr-4 py-2 text-xs sm:text-sm text-carbon placeholder-graphite focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:border-accent transition-colors"
-              />
-            </div>
-
-            {isAdmin && (
-              <button
-                id="btn-portfolio-add-work"
-                type="button"
-                onClick={() => handleOpenAddWork()}
-                className="btn-tactile inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#D4FF38] hover:bg-[#C4F024] text-[#111114] text-xs font-bold shadow-xs transition-colors cursor-pointer shrink-0 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
-              >
-                <Plus className="w-4 h-4" />
-                <span>Add Work</span>
-              </button>
-            )}
-          </div>
-
+        {/* Row 1: Header Bar with Portfolio Categories Label & All Works Toggle */}
+        <div className="flex items-center gap-3 flex-wrap">
+          <span className="font-mono text-[11px] uppercase tracking-widest text-graphite font-semibold">
+            Portfolio Categories
+          </span>
+          <button
+            type="button"
+            onClick={() => setClassificationFilter('all')}
+            className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer btn-tactile border focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent ${
+              classificationFilter === 'all'
+                ? 'bg-[#111114] dark:bg-white text-white dark:text-[#111114] border-transparent font-bold'
+                : 'bg-surface-secondary text-graphite hover:text-carbon border-hairline'
+            }`}
+          >
+            All Works ({portfolio.length})
+          </button>
         </div>
 
         {/* Row 2: 4 Editorial Portfolio Category Cards */}
@@ -229,30 +198,59 @@ export const PortfolioView: React.FC = () => {
           })}
         </div>
 
-        {/* Row 3: Medium / Discipline Navigation Strip */}
-        <nav className="flex items-center gap-1 sm:gap-2 overflow-x-auto no-scrollbar py-1" aria-label="Portfolio disciplines">
-          {categories.map((cat) => {
-            const isSelected = selectedCategory.toLowerCase() === cat.toLowerCase();
-            return (
+        {/* Row 3: Medium / Discipline Navigation Strip + Search & Admin Add Work Action */}
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pt-1">
+          <nav className="flex items-center gap-1 sm:gap-2 overflow-x-auto no-scrollbar py-1 min-w-0" aria-label="Portfolio disciplines">
+            {categories.map((cat) => {
+              const isSelected = selectedCategory.toLowerCase() === cat.toLowerCase();
+              return (
+                <button
+                  key={cat}
+                  id={`filter-cat-${cat.toLowerCase().replace(/\s+/g, '-')}`}
+                  type="button"
+                  onClick={() => setSelectedCategory(cat)}
+                  className={`relative px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-colors cursor-pointer whitespace-nowrap focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent ${
+                    isSelected
+                      ? 'text-carbon font-bold'
+                      : 'text-graphite hover:text-carbon'
+                  }`}
+                >
+                  <span>{cat}</span>
+                  {isSelected && (
+                    <span className="absolute bottom-0 inset-x-3 h-0.5 bg-accent rounded-full animate-in fade-in duration-200 motion-reduce:animate-none" />
+                  )}
+                </button>
+              );
+            })}
+          </nav>
+
+          {/* Search Input + Admin-Only Direct Add Button */}
+          <div className="flex items-center gap-2.5 w-full lg:w-auto shrink-0">
+            <div className="relative flex-1 lg:w-64 xl:w-72">
+              <Search className="w-4 h-4 text-graphite pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 z-10" />
+              <input
+                id="input-portfolio-search"
+                type="text"
+                placeholder="Search archive, tools, client..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full h-9 bg-surface border border-hairline rounded-full pl-10 pr-4 text-xs sm:text-sm text-carbon placeholder:text-graphite focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:border-accent transition-colors"
+              />
+            </div>
+
+            {isAdmin && (
               <button
-                key={cat}
-                id={`filter-cat-${cat.toLowerCase().replace(/\s+/g, '-')}`}
+                id="btn-portfolio-add-work"
                 type="button"
-                onClick={() => setSelectedCategory(cat)}
-                className={`relative px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-colors cursor-pointer whitespace-nowrap focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent ${
-                  isSelected
-                    ? 'text-carbon font-bold'
-                    : 'text-graphite hover:text-carbon'
-                }`}
+                onClick={() => handleOpenAddWork()}
+                className="btn-tactile inline-flex items-center gap-1.5 px-4 h-9 rounded-full bg-[#D4FF38] hover:bg-[#C4F024] text-[#111114] text-xs font-bold shadow-xs transition-colors cursor-pointer shrink-0 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
               >
-                <span>{cat}</span>
-                {isSelected && (
-                  <span className="absolute bottom-0 inset-x-3 h-0.5 bg-accent rounded-full animate-in fade-in duration-200 motion-reduce:animate-none" />
-                )}
+                <Plus className="w-4 h-4" />
+                <span>Add Work</span>
               </button>
-            );
-          })}
-        </nav>
+            )}
+          </div>
+        </div>
 
       </div>
 

@@ -16,7 +16,6 @@ import {
   Heart,
   Eye,
   Layers,
-  Maximize2,
   X,
 } from 'lucide-react';
 import { ArtworkHoverWave } from './ArtworkHoverWave';
@@ -627,15 +626,6 @@ export const ParallaxHero: React.FC = () => {
                           >
                             {work.featured ? 'Featured' : work.date || 'Archive'}
                           </span>
-
-                          {isActive && (
-                            <span
-                              title="Click to enlarge image"
-                              className="w-7 h-7 rounded-full bg-black/55 backdrop-blur-md text-white border border-white/15 flex items-center justify-center shadow-xs shrink-0 group-hover:bg-[#D4FF38] group-hover:text-[#111114] transition-colors"
-                            >
-                              <Maximize2 className="w-3.5 h-3.5" />
-                            </span>
-                          )}
                         </div>
 
                         {/* Overlaid Caption Directly Over Dark Bottom Gradient */}
@@ -722,14 +712,6 @@ export const ParallaxHero: React.FC = () => {
                             >
                               {slide.slot}
                             </span>
-                            {isActive && (
-                              <span
-                                title="Click to expand preview"
-                                className="w-6 h-6 rounded-full bg-white/10 text-white/80 group-hover:bg-[#D4FF38] group-hover:text-[#111114] flex items-center justify-center transition-colors"
-                              >
-                                <Maximize2 className="w-3 h-3" />
-                              </span>
-                            )}
                           </div>
                         </div>
 

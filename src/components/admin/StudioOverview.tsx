@@ -143,10 +143,10 @@ export const StudioOverview: React.FC<StudioOverviewProps> = ({
     .slice(0, 4);
 
   return (
-    <div className="space-y-8 animate-in fade-in duration-200">
+    <div className="space-y-6 animate-in fade-in duration-200">
       
       {/* Studio Operational KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
         {/* Card 1: Active Pipeline */}
         <div
           role="button"
@@ -158,18 +158,18 @@ export const StudioOverview: React.FC<StudioOverviewProps> = ({
               triggerNavigation('commissions');
             }
           }}
-          className="p-5 rounded-3xl bg-surface border border-hairline hover:border-accent/60 transition-all cursor-pointer group shadow-2xs focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
+          className="px-4 py-3 rounded-2xl bg-surface border border-hairline hover:border-accent/60 transition-all cursor-pointer group shadow-2xs focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
         >
-          <div className="flex items-center justify-between pb-3">
+          <div className="flex items-center justify-between mb-1.5">
             <span className="font-mono text-[10px] uppercase tracking-wider text-graphite">
               Active Pipeline
             </span>
-            <div className="w-9 h-9 rounded-2xl bg-accent/10 text-accent flex items-center justify-center">
-              <FolderArchive className="w-4 h-4" />
+            <div className="w-7 h-7 rounded-xl bg-accent/10 text-accent flex items-center justify-center">
+              <FolderArchive className="w-3.5 h-3.5" />
             </div>
           </div>
-          <div className="space-y-1">
-            <span className="font-display font-black text-3xl text-carbon block">
+          <div className="space-y-0.5">
+            <span className="font-display font-black text-2xl leading-tight text-carbon block">
               {activeCommissions.length}
             </span>
             <span className="text-xs text-graphite flex items-center gap-1 group-hover:text-accent transition-colors">
@@ -190,25 +190,25 @@ export const StudioOverview: React.FC<StudioOverviewProps> = ({
               triggerNavigation('payments');
             }
           }}
-          className={`p-5 rounded-3xl bg-surface border transition-all cursor-pointer group shadow-2xs focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent ${
+          className={`px-4 py-3 rounded-2xl bg-surface border transition-all cursor-pointer group shadow-2xs focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent ${
             pendingPaymentsCount > 0 
               ? 'border-amber-500/60 dark:border-amber-500/40 bg-amber-500/5' 
               : 'border-hairline hover:border-accent/60'
           }`}
         >
-          <div className="flex items-center justify-between pb-3">
+          <div className="flex items-center justify-between mb-1.5">
             <span className="font-mono text-[10px] uppercase tracking-wider text-graphite">
               Pending Payments
             </span>
-            <div className={`w-9 h-9 rounded-2xl flex items-center justify-center ${
+            <div className={`w-7 h-7 rounded-xl flex items-center justify-center ${
               pendingPaymentsCount > 0 ? 'bg-amber-500/20 text-amber-600 dark:text-amber-400' : 'bg-surface-secondary text-graphite'
             }`}>
-              <CreditCard className="w-4 h-4" />
+              <CreditCard className="w-3.5 h-3.5" />
             </div>
           </div>
-          <div className="space-y-1">
+          <div className="space-y-0.5">
             <div className="flex items-baseline gap-2">
-              <span className="font-display font-black text-3xl text-carbon">
+              <span className="font-display font-black text-2xl leading-tight text-carbon">
                 {pendingPaymentsCount}
               </span>
               {pendingPaymentsCount > 0 && (
@@ -235,18 +235,18 @@ export const StudioOverview: React.FC<StudioOverviewProps> = ({
               triggerNavigation('commissions', inReviewCommissions[0]?.id, 'proofs');
             }
           }}
-          className="p-5 rounded-3xl bg-surface border border-hairline hover:border-accent/60 transition-all cursor-pointer group shadow-2xs focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
+          className="px-4 py-3 rounded-2xl bg-surface border border-hairline hover:border-accent/60 transition-all cursor-pointer group shadow-2xs focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
         >
-          <div className="flex items-center justify-between pb-3">
+          <div className="flex items-center justify-between mb-1.5">
             <span className="font-mono text-[10px] uppercase tracking-wider text-graphite">
               Proofs in Review
             </span>
-            <div className="w-9 h-9 rounded-2xl bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center">
-              <Eye className="w-4 h-4" />
+            <div className="w-7 h-7 rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center">
+              <Eye className="w-3.5 h-3.5" />
             </div>
           </div>
-          <div className="space-y-1">
-            <span className="font-display font-black text-3xl text-carbon block">
+          <div className="space-y-0.5">
+            <span className="font-display font-black text-2xl leading-tight text-carbon block">
               {inReviewCommissions.length}
             </span>
             <span className="text-xs text-graphite flex items-center gap-1 group-hover:text-accent transition-colors">
@@ -267,18 +267,18 @@ export const StudioOverview: React.FC<StudioOverviewProps> = ({
               triggerNavigation('studio', undefined, 'clients');
             }
           }}
-          className="p-5 rounded-3xl bg-surface border border-hairline hover:border-accent/60 transition-all cursor-pointer group shadow-2xs focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
+          className="px-4 py-3 rounded-2xl bg-surface border border-hairline hover:border-accent/60 transition-all cursor-pointer group shadow-2xs focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
         >
-          <div className="flex items-center justify-between pb-3">
+          <div className="flex items-center justify-between mb-1.5">
             <span className="font-mono text-[10px] uppercase tracking-wider text-graphite">
               Client Directory
             </span>
-            <div className="w-9 h-9 rounded-2xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
-              <Users className="w-4 h-4" />
+            <div className="w-7 h-7 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+              <Users className="w-3.5 h-3.5" />
             </div>
           </div>
-          <div className="space-y-1">
-            <span className="font-display font-black text-3xl text-carbon block">
+          <div className="space-y-0.5">
+            <span className="font-display font-black text-2xl leading-tight text-carbon block">
               {clientsCount}
             </span>
             <span className="text-xs text-graphite flex items-center gap-1 group-hover:text-accent transition-colors">

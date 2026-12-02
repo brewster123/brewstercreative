@@ -24,7 +24,6 @@ import {
   getProjectViews,
   getProjectEntityLabel,
 } from '../lib/portfolio';
-import heroSkyClouds from '../assets/images/hero_sky_clouds_1794752480825.jpg';
 
 export const HomeView: React.FC = () => {
   const {
@@ -625,7 +624,7 @@ export const HomeView: React.FC = () => {
             <div className="relative rounded-[28px] sm:rounded-[36px] p-10 sm:p-16 lg:p-20 shadow-lg overflow-hidden hero-sky-gradient text-white">
               <ScrollParallaxLayer offset={26} className="absolute inset-0 pointer-events-none">
                 <img
-                  src={heroSkyClouds}
+                  src="/assets/aistudio/white-cloud-blue-sky_d5c32888.jpg"
                   alt=""
                   aria-hidden="true"
                   className="w-full h-full object-cover object-bottom scale-[1.15] opacity-60 pointer-events-none"

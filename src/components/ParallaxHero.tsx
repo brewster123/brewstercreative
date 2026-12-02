@@ -19,8 +19,9 @@ import {
   Maximize2,
   X,
 } from 'lucide-react';
-import heroSkyClouds from '../assets/images/hero_sky_clouds_1794752480825.jpg';
 import { ArtworkHoverWave } from './ArtworkHoverWave';
+
+const HERO_SKY_CLOUDS_SRC = '/assets/aistudio/white-cloud-blue-sky_d5c32888.jpg';
 
 const STANDBY_EXHIBITION_SLIDES = [
   {
@@ -453,7 +454,7 @@ export const ParallaxHero: React.FC = () => {
       aria-label="DESTALION Studio Exhibition Hero"
       className="w-full max-w-[1440px] mx-auto px-3 sm:px-5 lg:px-8 pt-2 sm:pt-4"
     >
-      <div className="relative rounded-[24px] sm:rounded-[34px] overflow-hidden hero-sky-gradient text-white shadow-lg">
+      <div className="relative rounded-[24px] sm:rounded-[34px] overflow-hidden bg-gradient-to-b from-[#0099FF] via-[#2BB5FF] to-[#87D6FF] text-white shadow-lg">
         {/* Seamless Full-Height Atmospheric Clouds Horizon Layer */}
         <div
           aria-hidden="true"
@@ -461,13 +462,13 @@ export const ParallaxHero: React.FC = () => {
         >
           <img
             ref={cloudsRef}
-            src={heroSkyClouds}
+            src={HERO_SKY_CLOUDS_SRC}
             alt=""
-            className="w-full h-full object-cover object-bottom scale-[1.1] opacity-95 will-change-transform"
+            className="w-full h-full object-cover object-[50%_70%] scale-[1.1] opacity-100 saturate-110 brightness-105 will-change-transform"
             loading="eager"
             decoding="sync"
           />
-          <div className="absolute inset-0 hero-sky-top-fade" />
+          <div className="absolute inset-0 bg-gradient-to-b from-[#0088F5]/30 via-[#009CFF]/10 to-transparent" />
         </div>
 
         {/* Centered Editorial Proposition & Primary Actions */}
@@ -475,14 +476,14 @@ export const ParallaxHero: React.FC = () => {
           ref={headlineRef}
           className="relative z-10 px-4 sm:px-8 pt-8 sm:pt-10 lg:pt-12 pb-4 sm:pb-6 text-center max-w-4xl mx-auto space-y-4 will-change-transform"
         >
-          <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl xl:text-[64px] font-semibold tracking-tight leading-[1.05] text-white text-balance">
+          <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl xl:text-[64px] font-semibold tracking-tight leading-[1.05] text-white text-balance drop-shadow-[0_2px_12px_rgba(0,72,145,0.28)]">
             Crafting bold brands
-            <span className="block font-light text-white/90">
+            <span className="block font-light text-white/95">
               with art and precision
             </span>
           </h1>
 
-          <p className="text-sm sm:text-base text-white/90 max-w-xl mx-auto leading-relaxed font-normal text-balance">
+          <p className="text-sm sm:text-base text-white/95 max-w-xl mx-auto leading-relaxed font-normal text-balance drop-shadow-[0_1px_6px_rgba(0,72,145,0.25)]">
             Distinctive visual identities, editorial poster systems, and custom multimedia artwork directed from sketch to archival master files.
           </p>
 
@@ -816,7 +817,7 @@ export const ParallaxHero: React.FC = () => {
                 ) : (
                   <div className="absolute inset-0 bg-[#061326]">
                     <img
-                      src={heroSkyClouds}
+                      src={HERO_SKY_CLOUDS_SRC}
                       alt=""
                       className="absolute inset-0 w-full h-full object-cover object-center scale-105 opacity-55"
                     />

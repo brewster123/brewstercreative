@@ -7,7 +7,6 @@ import {
   RefreshCw,
   ArrowRight,
   AlertCircle,
-  ShieldAlert,
 } from 'lucide-react';
 
 interface ClientStudioManagementProps {
@@ -58,7 +57,7 @@ export const ClientStudioManagement: React.FC<ClientStudioManagementProps> = ({
   // 2. Fallback entries for any non-admin client_ids found in public.commissions
   //    whose profile row wasn't returned (e.g. if live RLS policy on public.profiles
   //    hasn't granted admins SELECT access to all profiles yet).
-  const { clientList, hasRestrictedProfiles, allCommissionsOwnedByAdmin } = useMemo(() => {
+  const { clientList, allCommissionsOwnedByAdmin } = useMemo(() => {
     const knownUserIds = new Set(safeUsers.map((u) => u?.id).filter(Boolean));
     const entries: ClientDirectoryEntry[] = [];
 
@@ -144,7 +143,6 @@ export const ClientStudioManagement: React.FC<ClientStudioManagementProps> = ({
       return a.name.localeCompare(b.name);
     });
 
-    const restricted = unseenClientMap.size > 0;
     const onlyAdminCommissions =
       entries.length === 0 &&
       safeCommissions.length > 0 &&
@@ -152,7 +150,6 @@ export const ClientStudioManagement: React.FC<ClientStudioManagementProps> = ({
 
     return {
       clientList: entries,
-      hasRestrictedProfiles: restricted,
       allCommissionsOwnedByAdmin: onlyAdminCommissions,
     };
   }, [safeUsers, safeCommissions, currentUser?.id]);
@@ -227,21 +224,6 @@ export const ClientStudioManagement: React.FC<ClientStudioManagementProps> = ({
           <div className="space-y-0.5">
             <p className="font-semibold">Unable to load full client profiles</p>
             <p className="opacity-90">{usersLoadError}</p>
-          </div>
-        </div>
-      )}
-
-      {/* RLS Visibility Notice (only if commission client_ids exist that profiles RLS hid) */}
-      {hasRestrictedProfiles && !usersLoadError && (
-        <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/50 text-amber-900 dark:text-amber-300 text-xs flex items-start gap-2.5">
-          <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
-          <div className="space-y-0.5">
-            <p className="font-semibold">Some client profile details are hidden by database RLS</p>
-            <p className="opacity-90 leading-relaxed">
-              Showing clients derived from active commissions. To display full names and email addresses from{' '}
-              <code className="font-mono">public.profiles</code>, run the{' '}
-              <code className="font-mono">Admins can view all profiles</code> policy in Supabase SQL Editor.
-            </p>
           </div>
         </div>
       )}

@@ -342,30 +342,8 @@ export const CommissionManagement: React.FC<CommissionManagementProps> = ({
                 </div>
               </div>
 
-              {/* Status, Priority & Chat Actions */}
+              {/* Priority & Chat Actions */}
               <div className="flex items-center gap-3 flex-wrap">
-                <div className="flex items-center gap-1.5 font-mono text-xs">
-                  <label htmlFor={`workspace-status-${workspaceCommission.id}`} className="text-[10px] uppercase text-graphite">
-                    Status:
-                  </label>
-                  <select
-                    id={`workspace-status-${workspaceCommission.id}`}
-                    value={workspaceCommission.status}
-                    disabled={statusUpdatingId === workspaceCommission.id}
-                    onChange={(e) => handleStatusChange(workspaceCommission.id, e.target.value as CommissionStatus)}
-                    className="bg-surface-secondary border border-hairline rounded-xl px-2.5 py-1.5 text-xs text-carbon focus:outline-none focus:border-accent cursor-pointer"
-                  >
-                    {STATUS_OPTIONS.map(opt => (
-                      <option key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </select>
-                  {statusSuccessId === workspaceCommission.id && (
-                    <span className="text-[10px] text-emerald-600 dark:text-emerald-400">✓ Saved</span>
-                  )}
-                </div>
-
                 <div className="flex items-center gap-1.5 font-mono text-xs">
                   <label htmlFor={`workspace-priority-${workspaceCommission.id}`} className="text-[10px] uppercase text-graphite">
                     Priority:
@@ -446,9 +424,6 @@ export const CommissionManagement: React.FC<CommissionManagementProps> = ({
               <div className="flex items-center justify-between text-xs font-mono">
                 <span className="text-graphite">
                   Stage 0{workspaceCommission.currentStage || 1} of 08 · {COMMISSION_STAGES.find(s => s.number === (workspaceCommission.currentStage || 1))?.name}
-                </span>
-                <span className="font-bold text-accent">
-                  Click any milestone below to update production stage ({workspaceCommission.progress}%)
                 </span>
               </div>
               <ProgressBar commission={workspaceCommission} interactiveAdmin={true} />

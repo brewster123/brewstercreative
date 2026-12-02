@@ -13,9 +13,6 @@ import {
   ArrowRight, 
   CheckCircle2, 
   DollarSign, 
-  Sparkles,
-  Layers,
-  Image as ImageIcon,
   Check
 } from 'lucide-react';
 
@@ -482,84 +479,6 @@ export const StudioOverview: React.FC<StudioOverviewProps> = ({
           </div>
         </div>
 
-      </div>
-
-      {/* Quick Studio Operations Strip */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div
-          role="button"
-          tabIndex={0}
-          onClick={() => triggerNavigation('studio', undefined, 'profile')}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              triggerNavigation('studio', undefined, 'profile');
-            }
-          }}
-          className="p-4 rounded-3xl bg-surface border border-hairline hover:border-accent/50 transition-colors cursor-pointer flex items-center gap-3.5 group shadow-2xs focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
-        >
-          <div className="w-10 h-10 rounded-2xl bg-accent/10 text-accent flex items-center justify-center shrink-0">
-            <Sparkles className="w-5 h-5" />
-          </div>
-          <div>
-            <h4 className="font-display font-bold text-sm text-carbon group-hover:text-accent transition-colors">
-              GCash Settlement Policy
-            </h4>
-            <p className="text-[11px] font-mono text-graphite">
-              Configure mobile settlement credentials
-            </p>
-          </div>
-        </div>
-
-        <div
-          role="button"
-          tabIndex={0}
-          onClick={() => triggerNavigation('studio', undefined, 'services')}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              triggerNavigation('studio', undefined, 'services');
-            }
-          }}
-          className="p-4 rounded-3xl bg-surface border border-hairline hover:border-accent/50 transition-colors cursor-pointer flex items-center gap-3.5 group shadow-2xs focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
-        >
-          <div className="w-10 h-10 rounded-2xl bg-sky-500/10 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0">
-            <Layers className="w-5 h-5" />
-          </div>
-          <div>
-            <h4 className="font-display font-bold text-sm text-carbon group-hover:text-accent transition-colors">
-              Services & Pricing Packages
-            </h4>
-            <p className="text-[11px] font-mono text-graphite">
-              Manage deliverables & turnaround times
-            </p>
-          </div>
-        </div>
-
-        <div
-          role="button"
-          tabIndex={0}
-          onClick={() => triggerNavigation('studio', undefined, 'portfolio')}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              triggerNavigation('studio', undefined, 'portfolio');
-            }
-          }}
-          className="p-4 rounded-3xl bg-surface border border-hairline hover:border-accent/50 transition-colors cursor-pointer flex items-center gap-3.5 group shadow-2xs focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
-        >
-          <div className="w-10 h-10 rounded-2xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
-            <ImageIcon className="w-5 h-5" />
-          </div>
-          <div>
-            <h4 className="font-display font-bold text-sm text-carbon group-hover:text-accent transition-colors">
-              Portfolio Showcase Works
-            </h4>
-            <p className="text-[11px] font-mono text-graphite">
-              Curate case studies & gallery media
-            </p>
-          </div>
-        </div>
       </div>
 
     </div>

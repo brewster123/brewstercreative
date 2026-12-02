@@ -581,7 +581,7 @@ export const PortfolioEditorModal: React.FC<PortfolioEditorModalProps> = ({
               >
                 {PORTFOLIO_CLASSIFICATIONS.map((group) => (
                   <option key={group.id} value={group.id}>
-                    {group.number}. {group.title}
+                    {group.title}
                   </option>
                 ))}
               </select>

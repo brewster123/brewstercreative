@@ -206,30 +206,24 @@ export const PortfolioView: React.FC = () => {
                 onClick={() =>
                   setClassificationFilter((prev) => (prev === group.id ? 'all' : group.id))
                 }
-                className={`text-left rounded-2xl p-4 border transition-all cursor-pointer focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent ${
+                className={`text-left rounded-2xl px-4 py-3 border transition-all cursor-pointer focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent ${
                   isSelected
                     ? 'bg-surface border-accent shadow-xs ring-1 ring-accent/25'
                     : 'bg-surface-secondary/70 hover:bg-surface border-hairline'
                 }`}
               >
-                <div className="flex items-center justify-between gap-2 mb-1.5">
-                  <span
-                    className={`font-mono text-[11px] font-bold tracking-widest ${
-                      isSelected ? 'text-accent' : 'text-graphite'
+                <div className="flex items-center justify-between gap-2">
+                  <h2
+                    className={`font-display text-sm font-bold leading-snug ${
+                      isSelected ? 'text-accent' : 'text-carbon'
                     }`}
                   >
-                    {group.number}.
-                  </span>
-                  <span className="font-mono text-[10px] text-graphite tabular-nums">
+                    {group.title}
+                  </h2>
+                  <span className="font-mono text-[10px] text-graphite tabular-nums shrink-0">
                     {count} {count === 1 ? 'work' : 'works'}
                   </span>
                 </div>
-                <h2 className="font-display text-sm font-bold text-carbon leading-snug">
-                  {group.title}
-                </h2>
-                <p className="text-[11px] text-graphite leading-relaxed mt-1 line-clamp-2">
-                  {group.description}
-                </p>
               </button>
             );
           })}
@@ -310,7 +304,7 @@ export const PortfolioView: React.FC = () => {
             </div>
             <div className="space-y-2">
               <span className="font-mono text-[10px] uppercase tracking-widest text-accent font-semibold block">
-                {activeClassificationInfo.number} · {activeClassificationInfo.title}
+                {activeClassificationInfo.title}
               </span>
               <h3 className="font-display text-xl font-bold text-carbon">
                 {activeClassificationInfo.emptyHeading}

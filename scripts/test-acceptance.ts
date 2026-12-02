@@ -14,7 +14,9 @@ import {
   parseCommissionBudget,
   validatePaymentReviewTransition,
   validateReferenceNumberUniqueness,
-  checkFinalDeliverableAccess
+  checkFinalDeliverableAccess,
+  checkCommissionPaymentEligibility,
+  uploadPaymentProof
 } from '../src/lib/payments';
 import { isAllowedAttachmentFile, ALLOWED_CHAT_EXTENSIONS } from '../src/lib/chatAttachments';
 import { getStageAndProgressFromStatus, mapDbCommissionToAppCommission } from '../src/data/commissionsData';
@@ -1221,6 +1223,76 @@ const navResult = simulateAdminHubNavigation('payments', 'comm-uuid-9901');
 assert(
   navResult.activeHub === 'payments' && navResult.selectedCommissionId === 'comm-uuid-9901',
   'Receipt review routing: Clicking "Review Receipt in Payments Hub" routes to Hub 3 and binds commissionId'
+);
+
+console.log('\n--- 10. COMMISSION ACCEPTANCE GATE FOR CLIENT PAYMENTS ---');
+
+assert(
+  checkCommissionPaymentEligibility({ status: 'pending', currentStage: 1 }).eligible === false &&
+  checkCommissionPaymentEligibility({ status: 'pending', currentStage: 1 }).lockCode === 'unaccepted',
+  'Acceptance gate: Newly submitted "pending" commission strictly locks client payments'
+);
+
+assert(
+  checkCommissionPaymentEligibility({ status: 'Pending', currentStage: 1 }).eligible === false,
+  'Acceptance gate: Legacy capitalized "Pending" commission strictly locks client payments'
+);
+
+assert(
+  checkCommissionPaymentEligibility({ status: 'Request Submitted', currentStage: 1 }).eligible === false,
+  'Acceptance gate: "Request Submitted" intake commission strictly locks client payments'
+);
+
+assert(
+  checkCommissionPaymentEligibility({ status: 'cancelled', currentStage: 1 }).eligible === false &&
+  checkCommissionPaymentEligibility({ status: 'cancelled', currentStage: 1 }).lockCode === 'cancelled',
+  'Acceptance gate: Declined/cancelled commission strictly closes client payments'
+);
+
+assert(
+  checkCommissionPaymentEligibility({ status: 'Rejected', currentStage: 1 }).eligible === false &&
+  checkCommissionPaymentEligibility({ status: 'Rejected', currentStage: 1 }).lockCode === 'cancelled',
+  'Acceptance gate: Rejected commission strictly closes client payments'
+);
+
+assert(
+  checkCommissionPaymentEligibility({ status: '', currentStage: 1 }).eligible === false &&
+  checkCommissionPaymentEligibility({ status: 'arbitrary_unknown_state' }).eligible === false,
+  'Acceptance gate: Empty or unrecognized status fails closed and locks payment'
+);
+
+assert(
+  checkCommissionPaymentEligibility({ status: 'reviewing', currentStage: 2 }).eligible === true &&
+  checkCommissionPaymentEligibility({ status: 'accepted', currentStage: 3 }).eligible === true &&
+  checkCommissionPaymentEligibility({ status: 'in_progress', currentStage: 4 }).eligible === true &&
+  checkCommissionPaymentEligibility({ status: 'final_approval', currentStage: 7 }).eligible === true,
+  'Acceptance gate: Studio-accepted commissions (Stage 2+ reviewing/accepted/production) unlock payments'
+);
+
+const blockedPendingUpload = await uploadPaymentProof({
+  commissionId: 'comm-pending-1',
+  clientId: 'client-1',
+  file: validReceiptBlob,
+  fileName: 'receipt.jpg',
+  amount: 2500,
+  commissionStatus: 'pending',
+});
+assert(
+  blockedPendingUpload.data === null && Boolean(blockedPendingUpload.error?.toLowerCase().includes('accept')),
+  'Upload guard: uploadPaymentProof blocks receipt submission when commission status is "pending"'
+);
+
+const blockedCancelledUpload = await uploadPaymentProof({
+  commissionId: 'comm-cancelled-1',
+  clientId: 'client-1',
+  file: validReceiptBlob,
+  fileName: 'receipt.jpg',
+  amount: 2500,
+  commissionStatus: 'cancelled',
+});
+assert(
+  blockedCancelledUpload.data === null && Boolean(blockedCancelledUpload.error?.toLowerCase().includes('declined or cancelled')),
+  'Upload guard: uploadPaymentProof blocks receipt submission when commission status is "cancelled"'
 );
 
 console.log('\n=======================================');

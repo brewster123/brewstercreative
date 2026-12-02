@@ -1,4 +1,9 @@
-import { supabase } from './supabase';
+import {
+  supabase,
+  isSupabaseConfigured,
+  ensureFreshSupabaseSession,
+  isJwtExpiredError,
+} from './supabase';
 import { CommissionPaymentProof, PaymentProofType, PaymentProofStatus } from '../types';
 import { updateCommissionPaymentInSupabase } from '../data/commissionsData';
 
@@ -104,6 +109,84 @@ export function validateReferenceNumber(ref?: string): { valid: boolean; error?:
     };
   }
   return { valid: true };
+}
+
+export const PAYMENT_ELIGIBLE_COMMISSION_STATUSES = [
+  'reviewing',
+  'accepted',
+  'concept_development',
+  'concept development',
+  'in_progress',
+  'in progress',
+  'for_review',
+  'client review',
+  'review',
+  'revision',
+  'revision requested',
+  'revisions',
+  'final_approval',
+  'final approval',
+  'completed',
+] as const;
+
+export interface CommissionPaymentEligibility {
+  eligible: boolean;
+  reason?: string;
+  lockCode?: 'unaccepted' | 'cancelled' | 'invalid';
+}
+
+/**
+ * Determines whether a commission has been accepted by the studio director and is
+ * eligible to receive GCash payments.
+ * Unaccepted proposals ('pending', 'Request Submitted') and closed/declined commissions
+ * ('cancelled', 'rejected', 'declined') are strictly locked against payment submission.
+ */
+export function checkCommissionPaymentEligibility(
+  commission: { status?: string | null; currentStage?: number | null } | null | undefined
+): CommissionPaymentEligibility {
+  if (!commission) {
+    return {
+      eligible: false,
+      lockCode: 'invalid',
+      reason: 'Commission record not found.',
+    };
+  }
+
+  const normalizedStatus = (commission.status || '').trim().toLowerCase();
+
+  if (
+    normalizedStatus === 'cancelled' ||
+    normalizedStatus === 'rejected' ||
+    normalizedStatus === 'declined'
+  ) {
+    return {
+      eligible: false,
+      lockCode: 'cancelled',
+      reason: 'This commission was declined or cancelled and is not accepting payments.',
+    };
+  }
+
+  if (
+    !normalizedStatus ||
+    normalizedStatus === 'pending' ||
+    normalizedStatus === 'request submitted'
+  ) {
+    return {
+      eligible: false,
+      lockCode: 'unaccepted',
+      reason: 'Payments are locked until the studio director accepts your commission request.',
+    };
+  }
+
+  if (!PAYMENT_ELIGIBLE_COMMISSION_STATUSES.includes(normalizedStatus as any)) {
+    return {
+      eligible: false,
+      lockCode: 'unaccepted',
+      reason: 'Payments are unavailable until the studio director accepts your commission request.',
+    };
+  }
+
+  return { eligible: true };
 }
 
 export interface BudgetAnalysis {
@@ -411,6 +494,7 @@ export async function uploadPaymentProof(params: {
   paymentType?: PaymentProofType;
   referenceNumber?: string;
   clientNotes?: string;
+  commissionStatus?: string;
 }): Promise<{ data: CommissionPaymentProof | null; error: string | null }> {
   const {
     commissionId,
@@ -422,6 +506,7 @@ export async function uploadPaymentProof(params: {
     paymentType = 'deposit',
     referenceNumber,
     clientNotes,
+    commissionStatus,
   } = params;
 
   if (!commissionId) {
@@ -431,9 +516,90 @@ export async function uploadPaymentProof(params: {
     return { data: null, error: 'User must be authenticated to submit payment proof.' };
   }
 
+  // Fail-closed local check if caller supplied commission status
+  if (commissionStatus !== undefined) {
+    const preCheck = checkCommissionPaymentEligibility({ status: commissionStatus });
+    if (!preCheck.eligible) {
+      return {
+        data: null,
+        error: preCheck.reason || 'Payments are locked until the studio director accepts your commission.',
+      };
+    }
+  }
+
   const validation = validatePaymentReceiptFile(file, fileName);
   if (!validation.valid) {
     return { data: null, error: validation.error || 'Invalid payment receipt file.' };
+  }
+
+  // Authoritative server check: verify commission exists and has been accepted by studio director
+  if (isSupabaseConfigured()) {
+    const sessionCheck = await ensureFreshSupabaseSession(false);
+    if (!sessionCheck.active) {
+      return {
+        data: null,
+        error: sessionCheck.expiredPermanently
+          ? 'Your session has expired. Please sign in again before submitting a payment receipt.'
+          : 'Unable to verify your authentication session. Please refresh and try again.',
+      };
+    }
+
+    const fetchCommissionState = async () =>
+      await supabase
+        .from('commissions')
+        .select('id, status, payment_status, deposit_paid, total_paid')
+        .eq('id', commissionId)
+        .maybeSingle();
+
+    let { data: commRow, error: commErr } = await fetchCommissionState();
+    if (commErr && isJwtExpiredError(commErr)) {
+      const refreshed = await ensureFreshSupabaseSession(true);
+      if (refreshed.active) {
+        const retry = await fetchCommissionState();
+        commRow = retry.data;
+        commErr = retry.error;
+      }
+    }
+
+    if (commErr || !commRow) {
+      return {
+        data: null,
+        error: commErr
+          ? 'Unable to verify commission acceptance status. Please try again.'
+          : 'Commission record not found or inaccessible.',
+      };
+    }
+
+    const dbEligibility = checkCommissionPaymentEligibility({ status: commRow.status });
+    if (!dbEligibility.eligible) {
+      return {
+        data: null,
+        error:
+          dbEligibility.reason ||
+          'Payments are locked until the studio director accepts your commission request.',
+      };
+    }
+
+    if (commRow.payment_status === 'Paid' || commRow.total_paid === true) {
+      return {
+        data: null,
+        error: 'This commission has already been settled in full.',
+      };
+    }
+
+    if (paymentType === 'balance' && !commRow.deposit_paid) {
+      return {
+        data: null,
+        error: 'A confirmed initial deposit is required before submitting a remaining balance receipt.',
+      };
+    }
+
+    if ((paymentType === 'deposit' || paymentType === 'full') && commRow.deposit_paid) {
+      return {
+        data: null,
+        error: 'An initial deposit has already been confirmed for this commission. Submit a remaining balance payment instead.',
+      };
+    }
   }
 
   // Pre-validate reference number format and check for duplicate active submissions

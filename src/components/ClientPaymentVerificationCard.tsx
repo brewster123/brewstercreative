@@ -28,7 +28,8 @@ import {
   formatPaymentFileSize,
   subscribeToPaymentProofs,
   parseCommissionBudget,
-  validateReferenceNumber
+  validateReferenceNumber,
+  checkCommissionPaymentEligibility
 } from '../lib/payments';
 
 interface ClientPaymentVerificationCardProps {
@@ -110,7 +111,12 @@ export const ClientPaymentVerificationCard: React.FC<ClientPaymentVerificationCa
   const balanceAmount = budgetAnalysis.balanceAmount;
   const isBudgetValid = budgetAnalysis.isValid;
 
-  // Sync paymentType & reset form cleanly when commission or deposit status changes
+  const paymentEligibility = checkCommissionPaymentEligibility(commission);
+  const isCommissionAccepted = paymentEligibility.eligible;
+  const isCommissionCancelled = paymentEligibility.lockCode === 'cancelled';
+  const canSubmitPayment = isCommissionAccepted && isBudgetValid;
+
+  // Sync paymentType & reset form cleanly when commission, acceptance, or deposit status changes
   useEffect(() => {
     if (activeCommissionIdRef.current !== commission.id) {
       activeCommissionIdRef.current = commission.id;
@@ -127,8 +133,11 @@ export const ClientPaymentVerificationCard: React.FC<ClientPaymentVerificationCa
       setActiveProofSignedUrl(null);
       setLightboxError(null);
     }
+    if (!canSubmitPayment) {
+      setShowUploadForm(false);
+    }
     setPaymentType(isDepositAlreadyConfirmed ? 'balance' : 'deposit');
-  }, [commission.id, isDepositAlreadyConfirmed]);
+  }, [commission.id, isDepositAlreadyConfirmed, canSubmitPayment]);
 
   // Load existing proofs for this commission
   const loadProofs = async () => {
@@ -209,6 +218,14 @@ export const ClientPaymentVerificationCard: React.FC<ClientPaymentVerificationCa
   // Submit payment proof
   const handleSubmitProof = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!isCommissionAccepted) {
+      setUploadError(
+        paymentEligibility.reason ||
+          'Payments are locked until the studio director accepts your commission request.'
+      );
+      return;
+    }
+
     if (!isBudgetValid) {
       setUploadError(budgetAnalysis.errorMessage || 'Commission budget must be finalized with the studio before submitting payments.');
       return;
@@ -248,6 +265,7 @@ export const ClientPaymentVerificationCard: React.FC<ClientPaymentVerificationCa
         paymentType,
         referenceNumber: referenceNumber.trim() || undefined,
         clientNotes: clientNotes.trim() || undefined,
+        commissionStatus: commission.status,
       });
 
       if (error || !data) {
@@ -347,6 +365,16 @@ export const ClientPaymentVerificationCard: React.FC<ClientPaymentVerificationCa
               <CheckCircle2 className="w-3.5 h-3.5" />
               <span>Confirmed: Settled in Full</span>
             </span>
+          ) : isCommissionCancelled ? (
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/20 text-[11px] font-mono font-semibold">
+              <XCircle className="w-3.5 h-3.5" />
+              <span>Commission Cancelled</span>
+            </span>
+          ) : !isCommissionAccepted ? (
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-secondary text-graphite border border-hairline text-[11px] font-mono font-semibold">
+              <Lock className="w-3.5 h-3.5 text-amber-500" />
+              <span>Awaiting Studio Acceptance</span>
+            </span>
           ) : commission.paymentStatus === 'Partial' || commission.depositPaid ? (
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 text-[11px] font-mono font-semibold">
               <CheckCircle2 className="w-3.5 h-3.5" />
@@ -379,13 +407,48 @@ export const ClientPaymentVerificationCard: React.FC<ClientPaymentVerificationCa
             Direct GCash Transfer Notice
           </p>
           <p>
-            DESTALION operates on a personalized, direct studio payment model. Payments are sent directly to the artist's registered GCash account—there is no automated card gateway or instant charging. Once you upload your transfer receipt, the studio director manually verifies the transaction and confirms your production milestone.
+            DESTALION operates on a personalized, direct studio payment model. Payments are sent directly to the artist's registered GCash account—there is no automated card gateway or instant charging. Once your commission is accepted and you upload your transfer receipt, the studio director manually verifies the transaction and confirms your production milestone.
           </p>
         </div>
       </div>
 
+      {/* 2.4 Acceptance Lock Notice if studio has not accepted the commission yet (or declined) */}
+      {!isCommissionAccepted && (
+        <div
+          className={`p-4 rounded-2xl border flex items-start gap-3 ${
+            isCommissionCancelled
+              ? 'bg-red-500/10 border-red-500/30'
+              : 'bg-amber-500/10 border-amber-500/30'
+          }`}
+        >
+          {isCommissionCancelled ? (
+            <XCircle className="w-5 h-5 text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
+          ) : (
+            <Lock className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+          )}
+          <div className="space-y-1 text-xs text-graphite leading-relaxed">
+            <p
+              className={`font-semibold ${
+                isCommissionCancelled
+                  ? 'text-red-900 dark:text-red-200'
+                  : 'text-amber-900 dark:text-amber-200'
+              }`}
+            >
+              {isCommissionCancelled
+                ? 'Payments Closed — Commission Cancelled'
+                : 'Awaiting Studio Director Acceptance'}
+            </p>
+            <p>
+              {isCommissionCancelled
+                ? 'This commission was declined or cancelled and cannot receive GCash transfers or payment receipts.'
+                : 'Please wait before sending any payment. Your commission proposal is still awaiting acceptance by Brewster. Official GCash account details and receipt upload will unlock automatically once your commission is accepted.'}
+            </p>
+          </div>
+        </div>
+      )}
+
       {/* 2.5 Budget Pending Notice if budget is unfinalized or invalid */}
-      {!isBudgetValid && (
+      {isCommissionAccepted && !isBudgetValid && (
         <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-start gap-3">
           <AlertTriangle className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
           <div className="space-y-1 text-xs text-graphite leading-relaxed">
@@ -438,75 +501,93 @@ export const ClientPaymentVerificationCard: React.FC<ClientPaymentVerificationCa
         </div>
       </div>
 
-      {/* 4. Official GCash Payment Instructions & Account Box */}
-      <div className="p-5 sm:p-6 rounded-2xl bg-gradient-to-br from-sky-500/8 via-sky-500/12 to-transparent dark:from-sky-950/30 dark:via-sky-900/15 dark:to-transparent border border-sky-500/25 space-y-4">
-        <div className="flex items-center justify-between flex-wrap gap-2">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-xl bg-[#0284C7] text-white flex items-center justify-center font-bold text-xs">
-              G
+      {/* 4. Official GCash Payment Instructions & Account Box (locked until accepted) */}
+      {isCommissionAccepted ? (
+        <div className="p-5 sm:p-6 rounded-2xl bg-gradient-to-br from-sky-500/8 via-sky-500/12 to-transparent dark:from-sky-950/30 dark:via-sky-900/15 dark:to-transparent border border-sky-500/25 space-y-4">
+          <div className="flex items-center justify-between flex-wrap gap-2">
+            <div className="flex items-center gap-2">
+              <div className="w-8 h-8 rounded-xl bg-[#0284C7] text-white flex items-center justify-center font-bold text-xs">
+                G
+              </div>
+              <div>
+                <h4 className="font-display font-bold text-sm text-carbon">
+                  Studio GCash Payment Information
+                </h4>
+                <p className="text-[11px] font-mono text-graphite">
+                  Official studio receiver account
+                </p>
+              </div>
             </div>
-            <div>
-              <h4 className="font-display font-bold text-sm text-carbon">
-                Studio GCash Payment Information
-              </h4>
-              <p className="text-[11px] font-mono text-graphite">
-                Official studio receiver account
-              </p>
-            </div>
-          </div>
-          <span className="text-[10px] font-mono px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 font-bold uppercase tracking-wider">
-            Verified Studio Account
-          </span>
-        </div>
-
-        {/* Account Details Copy Blocks */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-          <div className="p-3.5 rounded-2xl bg-surface border border-hairline flex items-center justify-between gap-3">
-            <div className="min-w-0">
-              <span className="text-[10px] font-mono uppercase text-graphite block">
-                Account Name
-              </span>
-              <p className="font-semibold text-xs sm:text-sm text-carbon truncate">
-                {gcashDetails.accountName}
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => handleCopy(gcashDetails.accountName, 'accountName')}
-              className="p-2.5 min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-full hover:bg-surface-secondary text-graphite hover:text-carbon transition-colors cursor-pointer shrink-0 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
-              title="Copy account name"
-              aria-label="Copy account name"
-            >
-              {copiedField === 'accountName' ? <Check className="w-4 h-4 text-emerald-500" /> : <Copy className="w-4 h-4" />}
-            </button>
+            <span className="text-[10px] font-mono px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 font-bold uppercase tracking-wider">
+              Verified Studio Account
+            </span>
           </div>
 
-          <div className="p-3.5 rounded-2xl bg-surface border border-hairline flex items-center justify-between gap-3">
-            <div className="min-w-0">
-              <span className="text-[10px] font-mono uppercase text-graphite block">
-                GCash Mobile Number
-              </span>
-              <p className="font-mono font-bold text-xs sm:text-sm text-accent truncate">
-                {gcashDetails.accountNumber}
-              </p>
+          {/* Account Details Copy Blocks */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+            <div className="p-3.5 rounded-2xl bg-surface border border-hairline flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <span className="text-[10px] font-mono uppercase text-graphite block">
+                  Account Name
+                </span>
+                <p className="font-semibold text-xs sm:text-sm text-carbon truncate">
+                  {gcashDetails.accountName}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => handleCopy(gcashDetails.accountName, 'accountName')}
+                className="p-2.5 min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-full hover:bg-surface-secondary text-graphite hover:text-carbon transition-colors cursor-pointer shrink-0 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
+                title="Copy account name"
+                aria-label="Copy account name"
+              >
+                {copiedField === 'accountName' ? <Check className="w-4 h-4 text-emerald-500" /> : <Copy className="w-4 h-4" />}
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={() => handleCopy(gcashDetails.accountNumber, 'accountNumber')}
-              className="p-2.5 min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-full hover:bg-surface-secondary text-graphite hover:text-carbon transition-colors cursor-pointer shrink-0 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
-              title="Copy mobile number"
-              aria-label="Copy mobile number"
-            >
-              {copiedField === 'accountNumber' ? <Check className="w-4 h-4 text-emerald-500" /> : <Copy className="w-4 h-4" />}
-            </button>
+
+            <div className="p-3.5 rounded-2xl bg-surface border border-hairline flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <span className="text-[10px] font-mono uppercase text-graphite block">
+                  GCash Mobile Number
+                </span>
+                <p className="font-mono font-bold text-xs sm:text-sm text-accent truncate">
+                  {gcashDetails.accountNumber}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => handleCopy(gcashDetails.accountNumber, 'accountNumber')}
+                className="p-2.5 min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-full hover:bg-surface-secondary text-graphite hover:text-carbon transition-colors cursor-pointer shrink-0 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
+                title="Copy mobile number"
+                aria-label="Copy mobile number"
+              >
+                {copiedField === 'accountNumber' ? <Check className="w-4 h-4 text-emerald-500" /> : <Copy className="w-4 h-4" />}
+              </button>
+            </div>
+          </div>
+
+          {/* Step-by-step instructions text */}
+          <div className="pt-2 text-xs text-graphite whitespace-pre-line leading-relaxed font-sans bg-surface/80 p-3.5 rounded-2xl border border-hairline">
+            {gcashDetails.instructions}
           </div>
         </div>
-
-        {/* Step-by-step instructions text */}
-        <div className="pt-2 text-xs text-graphite whitespace-pre-line leading-relaxed font-sans bg-surface/80 p-3.5 rounded-2xl border border-hairline">
-          {gcashDetails.instructions}
+      ) : (
+        <div className="p-5 sm:p-6 rounded-2xl bg-surface-secondary border border-dashed border-hairline flex items-center gap-3.5 text-xs text-graphite">
+          <div className="w-9 h-9 rounded-xl bg-surface border border-hairline flex items-center justify-center shrink-0 text-graphite">
+            <Lock className="w-4 h-4" />
+          </div>
+          <div className="space-y-0.5">
+            <p className="font-display font-bold text-sm text-carbon">
+              Studio GCash Payment Details Locked
+            </p>
+            <p>
+              {isCommissionCancelled
+                ? 'GCash transfer details are unavailable for cancelled or declined commissions.'
+                : 'Official GCash receiver details and transfer instructions are withheld until the studio director accepts your commission.'}
+            </p>
+          </div>
         </div>
-      </div>
+      )}
 
       {/* 5. Rejection Notice Alert (if latest proof was rejected) */}
       {latestProof && latestProof.status === 'rejected' && (
@@ -520,16 +601,18 @@ export const ClientPaymentVerificationCard: React.FC<ClientPaymentVerificationCa
           <p className="text-xs text-red-800 dark:text-red-300">
             <strong>Reason from Studio Director:</strong> {latestProof.adminNotes || 'The provided transaction screenshot could not be validated. Please ensure the official GCash reference number and date are fully legible.'}
           </p>
-          <div className="pt-2">
-            <button
-              type="button"
-              onClick={() => setShowUploadForm(true)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-red-600 hover:bg-red-700 text-white font-semibold text-xs transition-colors cursor-pointer"
-            >
-              <UploadCloud className="w-3.5 h-3.5" />
-              <span>Submit Replacement Receipt Proof</span>
-            </button>
-          </div>
+          {canSubmitPayment && (
+            <div className="pt-2">
+              <button
+                type="button"
+                onClick={() => setShowUploadForm(true)}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-red-600 hover:bg-red-700 text-white font-semibold text-xs transition-colors cursor-pointer"
+              >
+                <UploadCloud className="w-3.5 h-3.5" />
+                <span>Submit Replacement Receipt Proof</span>
+              </button>
+            </div>
+          )}
         </div>
       )}
 
@@ -564,11 +647,15 @@ export const ClientPaymentVerificationCard: React.FC<ClientPaymentVerificationCa
       {!showUploadForm && (commission.paymentStatus !== 'Paid' && !commission.totalPaid) && (
         <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <p className="text-xs text-graphite">
-            {isBudgetValid 
+            {!isCommissionAccepted
+              ? isCommissionCancelled
+                ? 'Payment submission is closed for declined or cancelled commissions.'
+                : 'Payment submission will unlock once the studio director accepts your commission.'
+              : isBudgetValid 
               ? 'Have you completed your GCash transfer? Submit your screenshot to confirm your production slot.'
               : 'Payment submission is temporarily disabled pending studio budget confirmation.'}
           </p>
-          {isBudgetValid ? (
+          {canSubmitPayment ? (
             <button
               type="button"
               onClick={() => setShowUploadForm(true)}
@@ -579,18 +666,30 @@ export const ClientPaymentVerificationCard: React.FC<ClientPaymentVerificationCa
             </button>
           ) : (
             <div 
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-surface-secondary text-graphite text-xs font-mono cursor-not-allowed select-none border border-hairline"
-              title="Awaiting studio budget scope confirmation before accepting receipts"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-surface-secondary text-graphite text-xs font-mono cursor-not-allowed select-none border border-hairline shrink-0"
+              title={
+                !isCommissionAccepted
+                  ? isCommissionCancelled
+                    ? 'Commission cancelled'
+                    : 'Awaiting studio director acceptance before accepting payments'
+                  : 'Awaiting studio budget scope confirmation before accepting receipts'
+              }
             >
               <Lock className="w-3.5 h-3.5" />
-              <span>Awaiting Budget Confirmation</span>
+              <span>
+                {!isCommissionAccepted
+                  ? isCommissionCancelled
+                    ? 'Payments Closed'
+                    : 'Awaiting Studio Acceptance'
+                  : 'Awaiting Budget Confirmation'}
+              </span>
             </div>
           )}
         </div>
       )}
 
       {/* 8. Upload Form */}
-      {showUploadForm && (
+      {showUploadForm && canSubmitPayment && (
         <form onSubmit={handleSubmitProof} className="pt-4 border-t border-hairline space-y-5 animate-in fade-in">
           <div className="flex items-center justify-between">
             <h4 className="font-display font-bold text-sm text-carbon">

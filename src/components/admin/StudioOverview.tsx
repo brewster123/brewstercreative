@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Commission, User, COMMISSION_STAGES } from '../../types';
 import { useApp } from '../../context/AppContext';
 import { formatCommissionDate } from '../../utils/dateUtils';
-import { fetchCommissionPaymentProofs, subscribeToPaymentProofs } from '../../lib/payments';
+import { fetchCommissionPaymentProofs, subscribeToPaymentProofs, checkCommissionPaymentEligibility } from '../../lib/payments';
 import { 
   FolderArchive, 
   CreditCard, 
@@ -130,7 +130,7 @@ export const StudioOverview: React.FC<StudioOverviewProps> = ({
 
     const isUrgent = c.priority === 'urgent' || c.priority === 'high';
     const isPendingIntake = s === 'pending';
-    const isAwaitingDeposit = !c.depositPaid && c.paymentStatus !== 'Paid';
+    const isAwaitingDeposit = checkCommissionPaymentEligibility(c).eligible && !c.depositPaid && c.paymentStatus !== 'Paid';
     const isAwaitingReview = s === 'for_review' || c.currentStage === 5;
     const isAwaitingBalance = (c.depositPaid || c.paymentStatus === 'Partial') && !c.totalPaid && (c.currentStage >= 7 || s === 'final_approval');
 
@@ -353,7 +353,8 @@ export const StudioOverview: React.FC<StudioOverviewProps> = ({
             <div className="space-y-3">
               {attentionCommissions.slice(0, 5).map(c => {
                 const isUrgent = c.priority === 'urgent' || c.priority === 'high';
-                const isAwaitingDeposit = !c.depositPaid && c.paymentStatus !== 'Paid';
+                const isPendingAcceptance = (c.status || '').toLowerCase() === 'pending';
+                const isAwaitingDeposit = checkCommissionPaymentEligibility(c).eligible && !c.depositPaid && c.paymentStatus !== 'Paid';
                 const isAwaitingReview = c.status === 'for_review' || c.currentStage === 5;
                 const isAwaitingBalance = (c.depositPaid || c.paymentStatus === 'Partial') && !c.totalPaid && (c.currentStage >= 7 || c.status === 'final_approval');
 
@@ -379,7 +380,10 @@ export const StudioOverview: React.FC<StudioOverviewProps> = ({
 
                       <div className="flex items-center gap-2 text-[11px] font-mono text-graphite flex-wrap">
                         <span>Client: {c.clientName}</span>
-                        {(isAwaitingDeposit || isAwaitingReview || isAwaitingBalance) && <span>·</span>}
+                        {(isPendingAcceptance || isAwaitingDeposit || isAwaitingReview || isAwaitingBalance) && <span>·</span>}
+                        {isPendingAcceptance && (
+                          <span className="text-sky-600 dark:text-sky-400 font-semibold">Pending Acceptance</span>
+                        )}
                         {isAwaitingDeposit && (
                           <span className="text-amber-600 dark:text-amber-400 font-semibold">Deposit Pending</span>
                         )}

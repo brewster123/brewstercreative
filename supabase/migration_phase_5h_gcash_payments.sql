@@ -165,7 +165,7 @@ create policy "Clients can view payment proofs for own commissions"
   );
 
 -- INSERT Policies:
--- Authenticated client can submit payment proof ONLY for their own commission
+-- Authenticated client can submit payment proof ONLY for their own ACCEPTED commission
 -- and status must be 'pending_verification'
 create policy "Clients can insert payment proof for own commissions"
   on public.commission_payment_proofs for insert
@@ -176,6 +176,23 @@ create policy "Clients can insert payment proof for own commissions"
       select 1 from public.commissions c
       where c.id = commission_payment_proofs.commission_id
         and c.client_id = auth.uid()
+        and lower(trim(coalesce(c.status, ''))) in (
+          'reviewing',
+          'accepted',
+          'concept_development',
+          'concept development',
+          'in_progress',
+          'in progress',
+          'for_review',
+          'client review',
+          'review',
+          'revision',
+          'revision requested',
+          'revisions',
+          'final_approval',
+          'final approval',
+          'completed'
+        )
     )
   );
 
@@ -264,6 +281,23 @@ create policy "Clients can upload payment receipt for own commissions"
       select 1 from public.commissions c
       where c.id::text = split_part(ltrim(name, '/'), '/', 1)
         and c.client_id = auth.uid()
+        and lower(trim(coalesce(c.status, ''))) in (
+          'reviewing',
+          'accepted',
+          'concept_development',
+          'concept development',
+          'in_progress',
+          'in progress',
+          'for_review',
+          'client review',
+          'review',
+          'revision',
+          'revision requested',
+          'revisions',
+          'final_approval',
+          'final approval',
+          'completed'
+        )
     )
   );
 

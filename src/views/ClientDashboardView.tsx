@@ -8,6 +8,7 @@ import { ClientPaymentVerificationCard } from '../components/ClientPaymentVerifi
 import { ProjectChatDrawer } from '../components/ProjectChatDrawer';
 import { formatCommissionDate } from '../utils/dateUtils';
 import { fetchCommissionProofs } from '../lib/proofs';
+import { checkCommissionPaymentEligibility } from '../lib/payments';
 import { CommissionProof, COMMISSION_STAGES } from '../types';
 import { 
   Clock, 
@@ -253,12 +254,16 @@ export const ClientDashboardView: React.FC = () => {
   }, [messages, currentCommission?.id, currentUser?.id]);
 
   // Derived Action Required states
+  const paymentEligibility = checkCommissionPaymentEligibility(currentCommission);
+  const isPaymentEligible = paymentEligibility.eligible;
+
   const isDepositRequired = Boolean(
     currentCommission &&
+    isPaymentEligible &&
     !currentCommission.depositPaid && 
     currentCommission.paymentStatus !== 'Paid' && 
     currentCommission.paymentStatus !== 'Partial' &&
-    ((currentCommission.currentStage || 1) <= 2 || currentCommission.status === 'pending' || currentCommission.status === 'reviewing' || currentCommission.status === 'accepted')
+    ((currentCommission.currentStage || 1) <= 3 || currentCommission.status === 'reviewing' || currentCommission.status === 'accepted')
   );
 
   const isBalancePending = Boolean(
@@ -553,9 +558,24 @@ export const ClientDashboardView: React.FC = () => {
                         <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-mono font-semibold border ${getStatusBadgeClasses(proj.status)}`}>
                           Status: {formatCommissionStatus(proj.status)}
                         </span>
-                        <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-mono font-semibold ${getPaymentBadgeClasses(proj.paymentStatus)}`}>
-                          {proj.paymentStatus === 'Paid' ? 'Paid in Full' : proj.paymentStatus === 'Partial' ? 'Deposit Paid' : 'Awaiting Deposit Verification'}
-                        </span>
+                        {(() => {
+                          const projEligibility = checkCommissionPaymentEligibility(proj);
+                          const paymentLabel =
+                            proj.paymentStatus === 'Paid'
+                              ? 'Paid in Full'
+                              : proj.paymentStatus === 'Partial'
+                              ? 'Deposit Paid'
+                              : projEligibility.lockCode === 'cancelled'
+                              ? 'Payment Closed'
+                              : !projEligibility.eligible
+                              ? 'Awaiting Acceptance'
+                              : 'Awaiting Deposit Verification';
+                          return (
+                            <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-mono font-semibold ${getPaymentBadgeClasses(proj.paymentStatus)}`}>
+                              {paymentLabel}
+                            </span>
+                          );
+                        })()}
                       </div>
                     </div>
 
@@ -721,7 +741,7 @@ export const ClientDashboardView: React.FC = () => {
                 id: 'payments' as const, 
                 label: 'Payments & Receipts', 
                 icon: CreditCard, 
-                count: currentCommission.paymentStatus !== 'Paid' 
+                count: isPaymentEligible && currentCommission.paymentStatus !== 'Paid' 
                   ? (currentCommission.paymentStatus === 'Partial' ? 'Balance' : 'Deposit') 
                   : undefined 
               },
@@ -912,6 +932,19 @@ export const ClientDashboardView: React.FC = () => {
                         >
                           Submit Final Balance GCash Receipt →
                         </button>
+                      </div>
+                    ) : !isPaymentEligible ? (
+                      <div className="space-y-1">
+                        <span className="block text-[11px] font-mono text-graphite font-medium">
+                          {paymentEligibility.lockCode === 'cancelled'
+                            ? 'Commission Closed · No Payment Due'
+                            : 'Awaiting Studio Acceptance'}
+                        </span>
+                        <span className="block text-[11px] font-mono text-graphite">
+                          {paymentEligibility.lockCode === 'cancelled'
+                            ? 'Payments are disabled for cancelled briefs.'
+                            : 'Deposit unlocks once studio accepts your request.'}
+                        </span>
                       </div>
                     ) : (
                       <div className="space-y-1">

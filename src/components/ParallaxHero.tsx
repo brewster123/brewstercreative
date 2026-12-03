@@ -603,9 +603,6 @@ export const ParallaxHero: React.FC = () => {
                               <ImageIcon className="w-9 h-9 text-white/40" />
                             </div>
                           )}
-
-                          {/* Fluid Hover Wave Overlay (replaces zoom cursor feedback) */}
-                          <ArtworkHoverWave className="z-[5]" />
                         </div>
 
                         {/* Solid Dark Blue Caption Footer (No gradient over artwork) */}
@@ -632,6 +629,9 @@ export const ParallaxHero: React.FC = () => {
                             {getProjectEntityLabel(work)}
                           </span>
                         </div>
+
+                        {/* Fluid Hover Wave Overlay across entire card (image + caption footer) */}
+                        <ArtworkHoverWave className="z-20" />
                       </button>
                     );
                   })

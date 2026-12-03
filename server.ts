@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
@@ -231,6 +232,7 @@ function injectSocialMetadata(
 async function startServer() {
   const app = express();
   app.set('trust proxy', true);
+  const httpServer = http.createServer(app);
 
   let viteServer: Awaited<ReturnType<typeof import('vite')['createServer']>> | null = null;
   const distDir = path.resolve(__dirname, 'dist');
@@ -238,7 +240,11 @@ async function startServer() {
   if (!isProduction) {
     const { createServer: createViteServer } = await import('vite');
     viteServer = await createViteServer({
-      server: { middlewareMode: true },
+      server: {
+        middlewareMode: true,
+        hmr: { server: httpServer },
+        watch: null,
+      },
       appType: 'custom',
     });
     app.use(viteServer.middlewares);
@@ -295,7 +301,7 @@ async function startServer() {
     }
   });
 
-  app.listen(PORT, '0.0.0.0', () => {
+  httpServer.listen(PORT, '0.0.0.0', () => {
     console.log(`DESTALION server listening on http://0.0.0.0:${PORT}`);
   });
 }

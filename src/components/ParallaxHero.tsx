@@ -513,10 +513,6 @@ export const ParallaxHero: React.FC = () => {
         {/* Interactive 3D Coverflow Featured Works Carousel */}
         <div
           className="relative z-10 px-3 sm:px-6 lg:px-8 pt-2 pb-8 sm:pb-10"
-          onMouseEnter={() => setIsPaused(true)}
-          onMouseLeave={() => setIsPaused(false)}
-          onFocus={() => setIsPaused(true)}
-          onBlur={() => setIsPaused(false)}
           onKeyDown={(e) => {
             if (e.key === 'ArrowLeft') {
               e.preventDefault();

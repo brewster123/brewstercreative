@@ -389,11 +389,6 @@
   animation: marquee-left 34s linear infinite;
 }
 
-.marquee-container:hover .animate-marquee-left,
-.marquee-container:focus-within .animate-marquee-left {
-  animation-play-state: paused;
-}
-
 /* Fluid Hover Wave Effect for Showcase Artwork */
 @keyframes artwork-wave-sweep {
   0% {

@@ -15,6 +15,7 @@ import {
   Send,
   Frame,
   BookOpen,
+  Gem,
 } from 'lucide-react';
 import { ParallaxHero } from '../components/ParallaxHero';
 import { ScrollReveal, ScrollParallaxLayer } from '../components/ScrollMotion';
@@ -130,19 +131,16 @@ export const HomeView: React.FC = () => {
                 disciplines.map(({ label, icon: Icon }) => {
                   const isClone = halfIndex === 1 || repeatIndex === 1;
                   return (
-                    <button
+                    <div
                       key={`${halfIndex}-${repeatIndex}-${label}`}
-                      type="button"
-                      tabIndex={isClone ? -1 : 0}
                       aria-hidden={isClone || undefined}
-                      onClick={() => setActiveView('services')}
-                      className="flex items-center justify-center gap-2.5 text-graphite hover:text-carbon transition-colors py-1.5 cursor-pointer group shrink-0 whitespace-nowrap focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent rounded-lg px-2"
+                      className="flex items-center justify-center gap-2.5 text-graphite py-1.5 shrink-0 whitespace-nowrap rounded-lg px-2"
                     >
-                      <Icon className="w-4 h-4 text-graphite group-hover:text-accent transition-colors shrink-0" />
+                      <Icon className="w-4 h-4 text-graphite shrink-0" />
                       <span className="text-xs sm:text-sm font-semibold tracking-tight whitespace-nowrap">
                         {label}
                       </span>
-                    </button>
+                    </div>
                   );
                 })
               )}
@@ -158,13 +156,13 @@ export const HomeView: React.FC = () => {
             <h2 className="font-display text-3xl sm:text-4xl lg:text-5xl font-semibold tracking-tight text-carbon leading-[1.15] text-balance">
               A multidisciplinary design studio dedicated to building{' '}
               <span className="inline-flex items-center justify-center w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-[#38BDF8] text-white align-middle mx-1 shadow-xs">
-                <Layers className="w-4 h-4 sm:w-5 sm:h-5" />
+                <PenTool className="w-4 h-4 sm:w-5 sm:h-5" />
               </span>{' '}
               sharper{' '}
               <span className="text-[#8E939E] dark:text-[#71717A] font-medium">
                 and{' '}
                 <span className="inline-flex items-center justify-center w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-[#D4FF38] text-[#111114] align-middle mx-1 shadow-xs">
-                  <Sparkles className="w-4 h-4 sm:w-5 sm:h-5" />
+                  <Gem className="w-4 h-4 sm:w-5 sm:h-5" />
                 </span>{' '}
                 more enduring brands
               </span>

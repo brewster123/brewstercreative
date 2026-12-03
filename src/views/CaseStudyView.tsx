@@ -178,6 +178,10 @@ export const CaseStudyView: React.FC = () => {
     .map((img: any) => (typeof img === 'string' ? img.trim() : ''))
     .filter((img: string) => img.length > 0);
   if (galleryImages.length === 0) galleryImages.push(fallbackCaseStudyImage);
+  const safeGalleryIndex =
+    activeGalleryIndex >= 0 && activeGalleryIndex < galleryImages.length
+      ? activeGalleryIndex
+      : 0;
   const cs = project.caseStudy;
 
   // Resolve Associated Service
@@ -488,7 +492,7 @@ export const CaseStudyView: React.FC = () => {
                 setLightboxState({
                   isOpen: true,
                   images: galleryImages,
-                  index: activeGalleryIndex,
+                  index: safeGalleryIndex,
                 })
               }
               aria-label="Enlarge full artwork in viewer"
@@ -496,7 +500,7 @@ export const CaseStudyView: React.FC = () => {
             >
               <span className="relative inline-flex overflow-hidden rounded-2xl shadow-sm">
                 <img
-                  src={galleryImages[activeGalleryIndex] || fallbackCaseStudyImage}
+                  src={galleryImages[safeGalleryIndex] || fallbackCaseStudyImage}
                   alt={project.title || 'Exhibition artwork'}
                   referrerPolicy="no-referrer"
                   className="w-auto h-auto max-w-full max-h-[82vh] object-contain"
@@ -521,7 +525,7 @@ export const CaseStudyView: React.FC = () => {
                   type="button"
                   onClick={() => setActiveGalleryIndex(idx)}
                   className={`relative w-20 sm:w-24 aspect-[16/10] rounded-xl overflow-hidden bg-surface-secondary border transition-all cursor-pointer shrink-0 flex items-center justify-center ${
-                    activeGalleryIndex === idx
+                    safeGalleryIndex === idx
                       ? 'border-accent ring-2 ring-accent/30 scale-102'
                       : 'border-hairline opacity-70 hover:opacity-100'
                   }`}
@@ -1062,7 +1066,7 @@ export const CaseStudyView: React.FC = () => {
       <ImageLightbox
         isOpen={lightboxState.isOpen}
         onClose={() => setLightboxState((prev) => ({ ...prev, isOpen: false }))}
-        imageUrl={lightboxState.images[lightboxState.index] || galleryImages[activeGalleryIndex] || fallbackCaseStudyImage}
+        imageUrl={lightboxState.images[lightboxState.index] || galleryImages[safeGalleryIndex] || fallbackCaseStudyImage}
         altText={`${project.title} - Board ${(lightboxState.index + 1).toString()}`}
         title={project.title}
         images={lightboxState.images.length > 0 ? lightboxState.images : galleryImages}

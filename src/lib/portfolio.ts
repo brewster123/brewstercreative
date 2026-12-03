@@ -447,7 +447,8 @@ export async function uploadPortfolioMedia(
 
   const cleanName = fileName.replace(/[^a-zA-Z0-9.\-_]/g, '_');
   const timestamp = Date.now();
-  const filePath = `uploads/${timestamp}-${cleanName}`;
+  const uniqueSuffix = Math.random().toString(36).slice(2, 8);
+  const filePath = `uploads/${timestamp}-${uniqueSuffix}-${cleanName}`;
   const contentType = (fileOrBlob as File).type || 'image/jpeg';
 
   try {

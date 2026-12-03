@@ -20,9 +20,8 @@ const PORT = Number(process.env.PORT) || 3000;
 const isProduction = process.env.NODE_ENV === 'production';
 
 const DEFAULT_TITLE = 'DESTALION — Experimental Multimedia Design Studio';
-const DEFAULT_DESCRIPTION =
-  'DESTALION is an experimental multimedia design studio specializing in distinctive visual identities, typographic systems, and high-impact digital releases.';
-const DEFAULT_OG_IMAGE_PATH = '/og-default.jpg';
+const DEFAULT_DESCRIPTION = 'Make noise. Make meaning.';
+const DEFAULT_OG_IMAGE_PATH = '/og-default.jpg?v=2';
 
 interface PublicProjectMeta {
   id: string;
@@ -163,7 +162,7 @@ function injectSocialMetadata(
   const ogImage = resolveAbsoluteImageUrl(projectMeta?.imageUrl, origin);
   const ogImageAlt = projectMeta
     ? `${projectMeta.title} — DESTALION`
-    : 'DESTALION Experimental Multimedia Design Studio Showcase';
+    : 'DESTALION — Experimental Multimedia Design Studio. Make noise. Make meaning.';
   const ogType = projectMeta ? 'article' : 'website';
 
   const safeTitle = escapeHtml(title);
@@ -209,11 +208,19 @@ function injectSocialMetadata(
     <meta property="og:url" content="${safeCanonical}" />
     <meta property="og:image" content="${safeOgImage}" />
     <meta property="og:image:secure_url" content="${safeOgImage}" />
+    ${
+      !projectMeta
+        ? `<meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />`
+        : ''
+    }
     <meta property="og:image:alt" content="${safeOgImageAlt}" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="${safeTitle}" />
     <meta name="twitter:description" content="${safeDesc}" />
     <meta name="twitter:image" content="${safeOgImage}" />
+    <meta name="twitter:image:alt" content="${safeOgImageAlt}" />
     <script type="application/ld+json">${safeJsonLd}</script>
   `.trim();
 

@@ -1,9 +1,8 @@
 import { PortfolioProject } from '../types';
 
 const DEFAULT_TITLE = 'DESTALION — Experimental Multimedia Design Studio';
-const DEFAULT_DESCRIPTION =
-  'DESTALION is an experimental multimedia design studio specializing in distinctive visual identities, typographic systems, and high-impact digital releases.';
-const DEFAULT_OG_IMAGE_PATH = '/og-default.jpg';
+const DEFAULT_DESCRIPTION = 'Make noise. Make meaning.';
+const DEFAULT_OG_IMAGE_PATH = '/og-default.jpg?v=2';
 
 function upsertMetaTag(
   selectorAttr: 'name' | 'property',
@@ -65,7 +64,11 @@ export function syncDocumentSeoForProject(project?: PortfolioProject | null): vo
     upsertMetaTag('property', 'og:description', DEFAULT_DESCRIPTION);
     upsertMetaTag('property', 'og:url', pageUrl);
     upsertMetaTag('property', 'og:image', defaultImg);
-    upsertMetaTag('property', 'og:image:alt', 'DESTALION Studio Showcase');
+    upsertMetaTag(
+      'property',
+      'og:image:alt',
+      'DESTALION — Experimental Multimedia Design Studio. Make noise. Make meaning.'
+    );
     upsertMetaTag('name', 'twitter:card', 'summary_large_image');
     upsertMetaTag('name', 'twitter:title', DEFAULT_TITLE);
     upsertMetaTag('name', 'twitter:description', DEFAULT_DESCRIPTION);

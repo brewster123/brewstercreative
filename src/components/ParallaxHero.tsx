@@ -441,7 +441,7 @@ export const ParallaxHero: React.FC = () => {
       };
     }
     return {
-      opacity: 0.72,
+      opacity: 0.78,
       transform: `translate3d(${direction * tier2Distance}px, 18px, 0) scale(0.74) rotateY(${offset * -12}deg)`,
       zIndex: 10,
     };
@@ -578,60 +578,40 @@ export const ParallaxHero: React.FC = () => {
                         aria-hidden={hidden || undefined}
                         tabIndex={hidden ? -1 : 0}
                         style={getSlideStyle(offset)}
-                        className={`group absolute w-[280px] sm:w-[320px] h-[230px] sm:h-[260px] rounded-2xl overflow-hidden bg-[#0B0D12] text-white shadow-xl border transition-all duration-500 ease-out flex flex-col justify-between text-left cursor-pointer focus:outline-hidden focus-visible:ring-2 focus-visible:ring-[#D4FF38] ${
+                        className={`group absolute w-[280px] sm:w-[320px] h-[230px] sm:h-[260px] rounded-2xl overflow-hidden bg-[#03264F] text-white border-0 transition-all duration-500 ease-out flex flex-col text-left cursor-pointer focus:outline-hidden focus-visible:ring-2 focus-visible:ring-[#D4FF38] ${
                           isActive
-                            ? 'border-white/80 ring-1 ring-white/50'
-                            : 'border-white/30 hover:brightness-105'
+                            ? 'shadow-[0_24px_48px_-12px_rgba(2,30,66,0.62)]'
+                            : 'shadow-[0_14px_30px_-10px_rgba(2,30,66,0.45)]'
                         }`}
                       >
-                        {hasValidImage ? (
-                          <img
-                            src={work.image}
-                            alt={work.title}
-                            draggable={false}
-                            referrerPolicy="no-referrer"
-                            onError={() =>
-                              setFailedImages((prev) => ({ ...prev, [work.id]: true }))
-                            }
-                            className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.02] motion-reduce:transform-none"
-                            loading="eager"
-                          />
-                        ) : (
-                          <div className="absolute inset-0 bg-gradient-to-br from-[#0F172A] via-[#073866] to-[#0284C7] flex items-center justify-center">
-                            <ImageIcon className="w-9 h-9 text-white/40" />
-                          </div>
-                        )}
+                        {/* Unobstructed Artwork Stage */}
+                        <div className="relative flex-1 min-h-0 w-full overflow-hidden">
+                          {hasValidImage ? (
+                            <img
+                              src={work.image}
+                              alt={work.title}
+                              draggable={false}
+                              referrerPolicy="no-referrer"
+                              onError={() =>
+                                setFailedImages((prev) => ({ ...prev, [work.id]: true }))
+                              }
+                              className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.02] motion-reduce:transform-none"
+                              loading="eager"
+                            />
+                          ) : (
+                            <div className="w-full h-full bg-[#073866] flex items-center justify-center">
+                              <ImageIcon className="w-9 h-9 text-white/40" />
+                            </div>
+                          )}
 
-                        {/* Measured Dark Gradient Scrims (Keeps upper artwork clear & bottom text legible) */}
-                        <div
-                          aria-hidden="true"
-                          className="absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-black/35 to-transparent pointer-events-none"
-                        />
-                        <div
-                          aria-hidden="true"
-                          className="absolute inset-x-0 bottom-0 h-[56%] bg-gradient-to-t from-black/90 via-black/50 via-45% to-transparent pointer-events-none"
-                        />
-
-                        {/* Fluid Hover Wave Overlay (replaces zoom cursor feedback) */}
-                        <ArtworkHoverWave className="z-[5]" />
-
-                        {/* Top Bar */}
-                        <div className="relative z-10 p-3 flex items-center justify-between gap-2">
-                          <span
-                            className={`text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full shadow-xs ${
-                              work.featured
-                                ? 'bg-[#D4FF38] text-[#111114]'
-                                : 'bg-black/50 backdrop-blur-md text-white border border-white/15'
-                            }`}
-                          >
-                            {work.featured ? 'Featured' : work.date || 'Archive'}
-                          </span>
+                          {/* Fluid Hover Wave Overlay (replaces zoom cursor feedback) */}
+                          <ArtworkHoverWave className="z-[5]" />
                         </div>
 
-                        {/* Overlaid Caption Directly Over Dark Bottom Gradient */}
-                        <div className="relative z-10 px-3.5 pb-3.5 pt-6 space-y-0.5 text-white">
+                        {/* Solid Dark Blue Caption Footer (No gradient over artwork) */}
+                        <div className="relative z-10 shrink-0 px-3.5 py-2.5 space-y-0.5 text-white bg-[#03264F]">
                           <div className="flex items-center justify-between gap-2">
-                            <span className="text-[10px] font-semibold uppercase tracking-wider text-[#D4FF38] truncate drop-shadow-xs">
+                            <span className="text-[10px] font-semibold uppercase tracking-wider text-[#D4FF38] truncate">
                               {work.category}
                             </span>
                             <div className="flex items-center gap-2 text-[10px] text-white/80 tabular-nums shrink-0">
@@ -645,7 +625,7 @@ export const ParallaxHero: React.FC = () => {
                               </span>
                             </div>
                           </div>
-                          <span className="font-display font-bold text-sm sm:text-[15px] text-white block truncate leading-tight drop-shadow-xs">
+                          <span className="font-display font-bold text-sm sm:text-[15px] text-white block truncate leading-tight">
                             {work.title}
                           </span>
                           <span className="text-[11px] text-white/75 block truncate">
@@ -685,10 +665,10 @@ export const ParallaxHero: React.FC = () => {
                         aria-hidden={hidden || undefined}
                         tabIndex={hidden ? -1 : 0}
                         style={getSlideStyle(offset)}
-                        className={`group absolute w-[272px] sm:w-[310px] h-[205px] sm:h-[225px] rounded-2xl p-4 sm:p-5 flex flex-col justify-between text-left transition-all duration-500 ease-out cursor-pointer overflow-hidden focus:outline-hidden focus-visible:ring-2 focus-visible:ring-[#D4FF38] ${
+                        className={`group absolute w-[272px] sm:w-[310px] h-[205px] sm:h-[225px] rounded-2xl p-4 sm:p-5 border-0 flex flex-col justify-between text-left transition-all duration-500 ease-out cursor-pointer overflow-hidden focus:outline-hidden focus-visible:ring-2 focus-visible:ring-[#D4FF38] ${
                           isActive
-                            ? 'bg-[#0D0F14] text-white border border-white/25 shadow-2xl'
-                            : 'bg-white/90 dark:bg-white/95 text-[#111114] border border-white/80 shadow-lg backdrop-blur-xs'
+                            ? 'bg-gradient-to-br from-[#044785] via-[#033666] to-[#022447] text-white shadow-[0_24px_48px_-12px_rgba(3,53,102,0.58)]'
+                            : 'bg-gradient-to-br from-[#E8F6FF]/92 to-[#CEEBFD]/92 text-[#062C54] shadow-lg backdrop-blur-xs'
                         }`}
                       >
                         {isActive && <ArtworkHoverWave className="z-0" />}

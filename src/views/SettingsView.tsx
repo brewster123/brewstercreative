@@ -3,12 +3,8 @@ import { useApp } from '../context/AppContext';
 import { ProfilePhotoUploader } from '../components/ProfilePhotoUploader';
 import { StudioProfileSettingsSection } from '../components/admin/StudioProfileSettingsSection';
 import { 
-  Sun, 
-  Moon, 
-  Monitor, 
   LogOut, 
   ArrowLeft, 
-  Check, 
   CheckCircle2,
   AlertCircle,
   Lock
@@ -18,9 +14,6 @@ export const SettingsView: React.FC = () => {
   const { 
     currentUser, 
     updateUserProfile, 
-    theme, 
-    setTheme, 
-    resolvedTheme, 
     logout, 
     setActiveView 
   } = useApp();
@@ -140,118 +133,10 @@ export const SettingsView: React.FC = () => {
             Settings
           </h1>
           <p className="text-xs sm:text-sm text-graphite mt-1">
-            Personal preferences, studio appearance, and account details.
+            Personal preferences and account details.
           </p>
         </div>
       </div>
-
-      {/* SECTION 1: APPEARANCE (Light / Dark / System) */}
-      <section className="space-y-6">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-accent" />
-            <h2 className="font-display text-lg sm:text-xl font-bold text-carbon">
-              Appearance
-            </h2>
-          </div>
-          <p className="text-xs text-graphite">
-            Choose your preferred studio interface theme. Your selection persists across browser visits.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          {/* Light Mode */}
-          <button
-            type="button"
-            onClick={() => setTheme('light')}
-            className={`p-5 rounded-3xl border text-left transition-all duration-200 cursor-pointer flex flex-col justify-between h-36 ${
-              theme === 'light'
-                ? 'border-accent bg-surface shadow-xs ring-1 ring-accent/25'
-                : 'border-hairline bg-surface-secondary hover:border-graphite/40'
-            }`}
-          >
-            <div className="flex items-center justify-between w-full">
-              <div className="p-2 rounded-xl bg-sky-50 dark:bg-sky-950/40 text-accent border border-accent/20">
-                <Sun className="w-4 h-4" />
-              </div>
-              {theme === 'light' && (
-                <span className="w-2.5 h-2.5 rounded-full bg-accent" />
-              )}
-            </div>
-            <div>
-              <span className="font-display font-bold text-sm text-carbon block">
-                Light
-              </span>
-              <span className="text-[11px] text-graphite font-mono block mt-0.5">
-                Crisp gallery white with dark type
-              </span>
-            </div>
-          </button>
-
-          {/* Dark Mode */}
-          <button
-            type="button"
-            onClick={() => setTheme('dark')}
-            className={`p-5 rounded-3xl border text-left transition-all duration-200 cursor-pointer flex flex-col justify-between h-36 ${
-              theme === 'dark'
-                ? 'border-accent bg-surface shadow-xs ring-1 ring-accent/25'
-                : 'border-hairline bg-surface-secondary hover:border-graphite/40'
-            }`}
-          >
-            <div className="flex items-center justify-between w-full">
-              <div className="p-2 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-zinc-800 dark:text-zinc-200 border border-zinc-200 dark:border-zinc-700">
-                <Moon className="w-4 h-4" />
-              </div>
-              {theme === 'dark' && (
-                <span className="w-2.5 h-2.5 rounded-full bg-accent" />
-              )}
-            </div>
-            <div>
-              <span className="font-display font-bold text-sm text-carbon block">
-                Dark
-              </span>
-              <span className="text-[11px] text-graphite font-mono block mt-0.5">
-                Obsidian studio slate with light type
-              </span>
-            </div>
-          </button>
-
-          {/* System Mode */}
-          <button
-            type="button"
-            onClick={() => setTheme('system')}
-            className={`p-5 rounded-3xl border text-left transition-all duration-200 cursor-pointer flex flex-col justify-between h-36 ${
-              theme === 'system'
-                ? 'border-accent bg-surface shadow-xs ring-1 ring-accent/25'
-                : 'border-hairline bg-surface-secondary hover:border-graphite/40'
-            }`}
-          >
-            <div className="flex items-center justify-between w-full">
-              <div className="p-2 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 border border-zinc-200 dark:border-zinc-700">
-                <Monitor className="w-4 h-4" />
-              </div>
-              {theme === 'system' && (
-                <span className="w-2.5 h-2.5 rounded-full bg-accent" />
-              )}
-            </div>
-            <div>
-              <div className="flex items-center gap-1.5">
-                <span className="font-display font-bold text-sm text-carbon block">
-                  System
-                </span>
-                <span className="text-[10px] font-mono text-graphite">
-                  ({resolvedTheme})
-                </span>
-              </div>
-              <span className="text-[11px] text-graphite font-mono block mt-0.5">
-                Syncs with your device setting
-              </span>
-            </div>
-          </button>
-        </div>
-      </section>
-
-      <div className="border-t border-hairline" />
 
       {/* SECTION 2: PROFILE (If user is signed in) */}
       {currentUser ? (

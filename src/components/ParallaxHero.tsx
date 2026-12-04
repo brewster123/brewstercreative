@@ -435,13 +435,13 @@ export const ParallaxHero: React.FC = () => {
     }
     if (abs === 1) {
       return {
-        opacity: 0.94,
+        opacity: 1,
         transform: `translate3d(${direction * tier1Distance}px, 8px, 0) scale(0.86) rotateY(${offset * -8}deg)`,
         zIndex: 20,
       };
     }
     return {
-      opacity: 0.78,
+      opacity: 1,
       transform: `translate3d(${direction * tier2Distance}px, 18px, 0) scale(0.74) rotateY(${offset * -12}deg)`,
       zIndex: 10,
     };
@@ -664,7 +664,7 @@ export const ParallaxHero: React.FC = () => {
                         className={`group absolute w-[272px] sm:w-[310px] h-[205px] sm:h-[225px] rounded-2xl p-4 sm:p-5 border-0 flex flex-col justify-between text-left transition-all duration-500 ease-out cursor-pointer overflow-hidden focus:outline-hidden focus-visible:ring-2 focus-visible:ring-[#D4FF38] ${
                           isActive
                             ? 'bg-gradient-to-br from-[#044785] via-[#033666] to-[#022447] text-white shadow-[0_24px_48px_-12px_rgba(3,53,102,0.58)]'
-                            : 'bg-gradient-to-br from-[#E8F6FF]/92 to-[#CEEBFD]/92 text-[#062C54] shadow-lg backdrop-blur-xs'
+                            : 'bg-gradient-to-br from-[#E8F6FF] to-[#CEEBFD] text-[#062C54] shadow-lg'
                         }`}
                       >
                         {isActive && <ArtworkHoverWave className="z-0" />}

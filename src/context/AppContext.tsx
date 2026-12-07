@@ -91,6 +91,7 @@ import {
   normalizeNumericStat,
 } from '../lib/portfolio';
 import { syncDocumentSeoForProject } from '../lib/seo';
+import { filterDirectoryUsers } from '../lib/studioUsers';
 
 export type AppView = 
   | 'home'
@@ -448,12 +449,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (saved) {
       try {
         const parsed: User[] = JSON.parse(saved);
-        return parsed.map(u => {
-          if (u.id === 'd4440c2e-aeea-4a8d-bcaf-7b844ec2be69' || u.email?.toLowerCase().includes('cabandobrewster')) {
+        const migrated = parsed.map(u => {
+          if (
+            u.id === 'd4440c2e-aeea-4a8d-bcaf-7b844ec2be69' ||
+            (u.role === 'admin' && u.email?.toLowerCase().includes('cabandobrewster'))
+          ) {
             return { ...u, email: 'brewstercreates@gmail.com' };
           }
           return u;
         });
+        return filterDirectoryUsers(migrated);
       } catch (e) {
         return INITIAL_USERS;
       }
@@ -969,8 +974,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const pendingProfileFetches = useRef<Map<string, Promise<{ profile: User | null; error?: string; rawError?: any }>>>(new Map());
   const currentUserRef = useRef<User | null>(null);
   const messagesRef = useRef<Message[]>(messages);
+  const commissionsRef = useRef<Commission[]>(commissions);
   currentUserRef.current = currentUser;
   messagesRef.current = messages;
+  commissionsRef.current = commissions;
 
   // Securely query profile from Supabase profiles table using the authenticated user's UUID
   // Admin role is strictly derived from the database 'public.profiles.role' column
@@ -1266,8 +1273,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         return;
       }
 
-      setUsers(dbUsers);
-      cacheClientProfiles(dbUsers);
+      const cleanUsers = filterDirectoryUsers(dbUsers, commissionsRef.current);
+      setUsers(cleanUsers);
+      cacheClientProfiles(cleanUsers);
 
       // Enrich any already-loaded commissions that fell back to generic "Client" metadata
       const profileById = new Map(dbUsers.map(u => [u.id, u]));

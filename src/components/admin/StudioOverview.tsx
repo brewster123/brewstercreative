@@ -3,6 +3,7 @@ import { Commission, User, COMMISSION_STAGES } from '../../types';
 import { useApp } from '../../context/AppContext';
 import { formatCommissionDate } from '../../utils/dateUtils';
 import { fetchCommissionPaymentProofs, subscribeToPaymentProofs, checkCommissionPaymentEligibility } from '../../lib/payments';
+import { getStudioClientsCount } from '../../lib/studioUsers';
 import { 
   FolderArchive, 
   CreditCard, 
@@ -96,14 +97,7 @@ export const StudioOverview: React.FC<StudioOverviewProps> = ({
     return s.includes('completed') || c.currentStage === 8;
   });
 
-  const registeredClients = users.filter(u => u && u.role === 'client');
-  const knownUserIds = new Set(users.map(u => u?.id).filter(Boolean));
-  const unseenCommissionClientIds = new Set(
-    commissions
-      .map(c => c?.clientId)
-      .filter((id): id is string => Boolean(id) && id !== appContext?.currentUser?.id && !knownUserIds.has(id))
-  );
-  const clientsCount = registeredClients.length + unseenCommissionClientIds.size;
+  const clientsCount = getStudioClientsCount(users, commissions, appContext?.currentUser?.id);
 
   const pendingIntakeCommissions = commissions.filter(c => {
     if (!c) return false;

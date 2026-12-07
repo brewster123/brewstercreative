@@ -14,6 +14,7 @@ import { CommissionManagement } from '../components/admin/CommissionManagement';
 import { PaymentsVerification } from '../components/admin/PaymentsVerification';
 import { ClientStudioManagement } from '../components/admin/ClientStudioManagement';
 import { fetchCommissionPaymentProofs, subscribeToPaymentProofs } from '../lib/payments';
+import { getStudioClientsCount } from '../lib/studioUsers';
 
 type AdminHub = 'overview' | 'commissions' | 'payments' | 'studio';
 
@@ -168,18 +169,10 @@ export const AdminDashboardView: React.FC = () => {
     setActiveDashboardTab(hub);
   };
 
-  const clientsCount = useMemo(() => {
-    const safeUsers = users || [];
-    const safeCommissions = commissions || [];
-    const registeredClientsCount = safeUsers.filter((u) => u && u.role === 'client').length;
-    const knownUserIds = new Set(safeUsers.map((u) => u?.id).filter(Boolean));
-    const unseenCommissionClientIds = new Set(
-      safeCommissions
-        .map((c) => c?.clientId)
-        .filter((id): id is string => Boolean(id) && id !== currentUser?.id && !knownUserIds.has(id))
-    );
-    return registeredClientsCount + unseenCommissionClientIds.size;
-  }, [users, commissions, currentUser?.id]);
+  const clientsCount = useMemo(
+    () => getStudioClientsCount(users || [], commissions || [], currentUser?.id),
+    [users, commissions, currentUser?.id]
+  );
 
   const pendingIntakeCommissions = useMemo(
     () => commissions.filter((c) => (c.status || '').toLowerCase().trim() === 'pending'),

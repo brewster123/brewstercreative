@@ -21,6 +21,11 @@ import {
 import { isAllowedAttachmentFile, ALLOWED_CHAT_EXTENSIONS } from '../src/lib/chatAttachments';
 import { getStageAndProgressFromStatus, mapDbCommissionToAppCommission } from '../src/data/commissionsData';
 import { COMMISSION_STAGES } from '../src/types';
+import {
+  isSyntheticTestClientProfile,
+  filterDirectoryUsers,
+  getStudioClientsCount,
+} from '../src/lib/studioUsers';
 import { isValidReferenceUrl, isValidCheckoutUrl } from '../src/utils/urlUtils';
 import { INITIAL_PORTFOLIO } from '../src/data/initialData';
 import { 
@@ -1293,6 +1298,85 @@ const blockedCancelledUpload = await uploadPaymentProof({
 assert(
   blockedCancelledUpload.data === null && Boolean(blockedCancelledUpload.error?.toLowerCase().includes('declined or cancelled')),
   'Upload guard: uploadPaymentProof blocks receipt submission when commission status is "cancelled"'
+);
+
+// =======================================
+// PHASE 8: SYNTHETIC / DEMO CLIENT FILTERING
+// =======================================
+console.log('\n--- Running Synthetic/Demo Client Directory Filter Checks ---');
+
+const demoClientFixtures: User[] = [
+  {
+    id: 'admin-1',
+    name: 'Brewster A. Cabando',
+    email: 'brewstercreates@gmail.com',
+    role: 'admin',
+    avatar: '',
+  },
+  {
+    id: 'demo-1',
+    name: 'tempchecktesting987654',
+    email: 'tempchecktesting987654@gmail.com',
+    role: 'client',
+    avatar: '',
+    handle: '@tempchecktesting987654',
+  },
+  {
+    id: 'demo-2',
+    name: 'Test Client',
+    email: 'client.test.1788599785907@gmail.com',
+    role: 'client',
+    avatar: '',
+    handle: '@client.test.1788599785907',
+  },
+  {
+    id: 'demo-3',
+    name: 'Test Client',
+    email: 'cabandobrewster@gmail.com',
+    role: 'client',
+    avatar: '',
+    handle: '@test_client',
+  },
+  {
+    id: 'demo-4',
+    name: 'Test Client',
+    email: 'testclient48679@gmail.com',
+    role: 'client',
+    avatar: '',
+    handle: '@testclient48679',
+  },
+  {
+    id: 'real-1',
+    name: 'Maya Santos',
+    email: 'maya.santos@citu.edu',
+    role: 'client',
+    avatar: '',
+    handle: '@mayasantos',
+  },
+];
+
+assert(
+  demoClientFixtures.slice(1, 5).every((u) => isSyntheticTestClientProfile(u)) === true,
+  'Synthetic test client detector identifies all 4 demo/test client fixtures'
+);
+
+assert(
+  isSyntheticTestClientProfile(demoClientFixtures[0]) === false &&
+  isSyntheticTestClientProfile(demoClientFixtures[5]) === false,
+  'Synthetic test client detector never flags admin accounts or genuine clients'
+);
+
+const filteredWithNoComms = filterDirectoryUsers(demoClientFixtures, []);
+assert(
+  filteredWithNoComms.length === 2 &&
+  filteredWithNoComms.some((u) => u.id === 'admin-1') &&
+  filteredWithNoComms.some((u) => u.id === 'real-1'),
+  'Zero-commission synthetic/demo client profiles are excluded while admin and real clients remain'
+);
+
+assert(
+  getStudioClientsCount(demoClientFixtures, [], 'admin-1') === 1,
+  'Studio client directory count equals genuine client count (1) excluding synthetic test accounts'
 );
 
 console.log('\n=======================================');

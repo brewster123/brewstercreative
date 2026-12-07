@@ -8,6 +8,7 @@ import {
   ArrowRight,
   AlertCircle,
 } from 'lucide-react';
+import { filterDirectoryUsers } from '../../lib/studioUsers';
 
 interface ClientStudioManagementProps {
   onSelectCommission?: (commissionId: string) => void;
@@ -58,7 +59,8 @@ export const ClientStudioManagement: React.FC<ClientStudioManagementProps> = ({
   //    whose profile row wasn't returned (e.g. if live RLS policy on public.profiles
   //    hasn't granted admins SELECT access to all profiles yet).
   const { clientList, allCommissionsOwnedByAdmin } = useMemo(() => {
-    const knownUserIds = new Set(safeUsers.map((u) => u?.id).filter(Boolean));
+    const directoryUsers = filterDirectoryUsers(safeUsers, safeCommissions);
+    const knownUserIds = new Set(directoryUsers.map((u) => u?.id).filter(Boolean));
     const entries: ClientDirectoryEntry[] = [];
 
     const countActive = (list: typeof safeCommissions) =>
@@ -72,8 +74,8 @@ export const ClientStudioManagement: React.FC<ClientStudioManagementProps> = ({
         );
       }).length;
 
-    // 1. Registered client accounts from public.profiles
-    for (const client of safeUsers) {
+    // 1. Registered client accounts from public.profiles (excluding zero-commission synthetic/demo accounts)
+    for (const client of directoryUsers) {
       if (!client || client.role !== 'client') continue;
       const normalizedEmail = client.email?.trim().toLowerCase() || '';
       const clientComms = safeCommissions.filter(
